@@ -1,8 +1,13 @@
 from fastapi import FastAPI
 
-app = FastAPI(title="Event Ticket Booking API")
+from app.routers import health
 
 
-@app.get("/api/health")
-def health_check():
-    return {"status": "ok"}
+def create_app() -> FastAPI:
+    """Build the FastAPI application and register all routers."""
+    application = FastAPI(title="Event Ticket Booking API")
+    application.include_router(health.router)
+    return application
+
+
+app = create_app()
