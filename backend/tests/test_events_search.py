@@ -70,3 +70,20 @@ def test_search_by_category_does_not_match_part_of_a_category(
 
     assert response.status_code == 200
     assert response.json() == []        
+    
+    
+def test_search_by_price_range_returns_only_events_inside_it(
+    client, db, user_headers
+):
+    db.events.insert_one(make_event("EVT001", timedelta(days=10), ticket_price=100))
+    db.events.insert_one(make_event("EVT002", timedelta(days=20), ticket_price=500))
+    db.events.insert_one(make_event("EVT003", timedelta(days=30), ticket_price=900))
+
+    response = client.get(
+        "/api/events/search",
+        params={"min_price": 200, "max_price": 600},
+        headers=user_headers,
+    )
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == ["EVT002"]
