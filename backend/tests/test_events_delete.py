@@ -1,5 +1,5 @@
 from datetime import timedelta
-
+from bson import ObjectId
 from tests.helpers import make_event
 
 
@@ -22,3 +22,13 @@ def test_admin_can_delete_an_event(client, db, admin_headers):
     assert response.status_code == 204
     assert db.events.count_documents({"_id": event_id}) == 0
     assert db.events.count_documents({"_id": other_id}) == 1    
+    
+    
+    
+def test_deleting_a_missing_event_returns_404(client, admin_headers):
+    missing_id = ObjectId()  # a valid id that no event has
+
+    response = client.delete(f"/api/events/{missing_id}", headers=admin_headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"    
