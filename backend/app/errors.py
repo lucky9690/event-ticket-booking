@@ -61,4 +61,8 @@ class BookingNotFoundError(DomainError):
     message = "Booking not found"
     
     
-    
+
+class BookingAlreadyCancelledError(DomainError):
+    """Raised when someone cancels a booking that is already cancelled."""
+
+    message = "Booking is already cancelled"    

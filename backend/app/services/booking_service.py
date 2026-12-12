@@ -1,19 +1,18 @@
 from datetime import datetime, timezone
 
 from bson import ObjectId
-from pymongo.database import Database
 from pymongo import DESCENDING, ReturnDocument
+from pymongo.database import Database
+
 from app.database import to_object_id
 from app.errors import (
+    BookingAlreadyCancelledError,
     BookingNotFoundError,
     EventAlreadyStartedError,
     EventNotFoundError,
     NotEnoughSeatsError,
 )
-
 from app.schemas import BookingResponse, UserResponse
-
-
 
 
 def book_tickets(
@@ -46,7 +45,6 @@ def book_tickets(
     return to_booking_response(booking)
 
 
-
 def list_user_bookings(db: Database, user: UserResponse) -> list[BookingResponse]:
     """Return the bookings made by this user, most recent first."""
     cursor = db.bookings.find({"user_id": ObjectId(user.id)}).sort(
@@ -55,26 +53,29 @@ def list_user_bookings(db: Database, user: UserResponse) -> list[BookingResponse
     return [to_booking_response(booking) for booking in cursor]
 
 
-
-
 def cancel_booking(
     db: Database, booking_id: str, user: UserResponse
 ) -> BookingResponse:
     """Cancel one of the user's bookings and give its tickets back to the event."""
+    owned = {"_id": ObjectId(booking_id), "user_id": ObjectId(user.id)}
+
+    # Only a booking that is still confirmed matches, and MongoDB changes its
+    # status in one step, so the seats can only be returned once.
     cancelled = db.bookings.find_one_and_update(
-        {"_id": ObjectId(booking_id), "user_id": ObjectId(user.id)},
+        {**owned, "status": "confirmed"},
         {"$set": {"status": "cancelled"}},
         return_document=ReturnDocument.AFTER,
     )
     if cancelled is None:
-        raise BookingNotFoundError()
+        if db.bookings.find_one(owned) is None:
+            raise BookingNotFoundError()
+        raise BookingAlreadyCancelledError()
 
     db.events.update_one(
         {"_id": cancelled["event_id"]},
         {"$inc": {"seats_available": cancelled["tickets"]}},
     )
     return to_booking_response(cancelled)
-
 
 
 def to_booking_response(booking: dict) -> BookingResponse:
