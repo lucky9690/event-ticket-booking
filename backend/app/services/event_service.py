@@ -25,13 +25,17 @@ def list_events(db: Database) -> list[EventResponse]:
     return _find_events(db, upcoming)
 
 
-def search_events(db: Database, name: str | None = None) -> list[EventResponse]:
+def search_events(
+    db: Database, name: str | None = None, venue: str | None = None
+) -> list[EventResponse]:
     """Return events matching the search, soonest first."""
     query: dict = {}
     if name:
         # re.escape makes the text match literally, so characters like "." or "("
         # typed by a user can't change the meaning of the search.
         query["name"] = {"$regex": re.escape(name), "$options": "i"}
+    if venue:
+        query["venue"] = {"$regex": re.escape(venue), "$options": "i"}
     return _find_events(db, query)
 
 
