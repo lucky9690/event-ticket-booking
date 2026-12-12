@@ -41,6 +41,11 @@ def update_event(db: Database, event_id: str, data: EventCreate) -> EventRespons
     return to_event_response(updated)
 
 
+def delete_event(db: Database, event_id: str) -> None:
+    """Delete the event with this id."""
+    db.events.delete_one({"_id": _to_object_id(event_id)})
+
+
 def list_events(db: Database) -> list[EventResponse]:
     """Return the events that have not started yet, soonest first."""
     return _find_upcoming_events(db, {})
