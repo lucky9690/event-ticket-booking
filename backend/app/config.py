@@ -8,6 +8,10 @@ class Settings(BaseSettings):
     database_name: str = "event_booking"
     test_database_name: str = "event_booking_test"
 
+    jwt_secret_key: str
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60
+
     model_config = SettingsConfigDict(env_file=".env")
 
 

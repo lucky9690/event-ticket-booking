@@ -15,3 +15,17 @@ class UserResponse(BaseModel):
     id: str
     name: str
     email: str
+
+
+class LoginRequest(BaseModel):
+    """Data the client sends to log in."""
+
+    email: EmailStr
+    password: str
+
+
+class TokenResponse(BaseModel):
+    """The access token we hand back after a successful login."""
+
+    access_token: str
+    token_type: str = "bearer"

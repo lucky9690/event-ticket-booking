@@ -2,8 +2,9 @@ from pymongo.database import Database
 from pymongo.errors import DuplicateKeyError
 
 from app.errors import EmailAlreadyRegisteredError
-from app.schemas import UserCreate, UserResponse
-from app.security import hash_password
+
+from app.schemas import LoginRequest, TokenResponse, UserCreate, UserResponse
+from app.security import create_access_token, hash_password
 
 
 def register_user(db: Database, data: UserCreate) -> UserResponse:
@@ -34,3 +35,8 @@ def _insert_user(db: Database, data: UserCreate) -> str:
         # Another request saved the same email after our quick check.
         raise EmailAlreadyRegisteredError() from error
     return str(result.inserted_id)
+
+def login_user(db: Database, data: LoginRequest) -> TokenResponse:
+    """Log a user in and return an access token."""
+    user = db.users.find_one({"email": data.email})
+    return TokenResponse(access_token=create_access_token(str(user["_id"])))
