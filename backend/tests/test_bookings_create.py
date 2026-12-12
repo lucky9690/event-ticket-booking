@@ -1,0 +1,26 @@
+from datetime import timedelta
+
+from tests.helpers import make_event
+
+
+def test_user_can_book_tickets(client, db, user_headers):
+    event_id = db.events.insert_one(
+        make_event("EVT001", timedelta(days=10), ticket_price=500, seats_available=10)
+    ).inserted_id
+    me = client.get("/api/auth/me", headers=user_headers).json()
+
+    response = client.post(
+        f"/api/events/{event_id}/book", json={"tickets": 2}, headers=user_headers
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["id"]
+    assert body["event_id"] == str(event_id)
+    assert body["user_id"] == me["id"]
+    assert body["tickets"] == 2
+    assert body["total_price"] == 1000.0
+    assert body["status"] == "confirmed"
+    assert body["booked_at"]
+    assert db.events.find_one({"_id": event_id})["seats_available"] == 8
+    assert db.bookings.count_documents({}) == 1
