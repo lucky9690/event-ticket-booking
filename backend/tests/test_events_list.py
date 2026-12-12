@@ -39,4 +39,16 @@ def test_past_events_are_not_listed(client, db, user_headers):
     response = client.get("/api/events", headers=user_headers)
 
     assert response.status_code == 200
-    assert [event["code"] for event in response.json()] == ["NEXT01"]        
+    assert [event["code"] for event in response.json()] == ["NEXT01"]   
+    
+
+def test_listed_event_dates_carry_a_timezone(client, db, user_headers):
+    event = make_event("EVT001", timedelta(days=30))
+    db.events.insert_one(event)
+
+    response = client.get("/api/events", headers=user_headers)
+
+    shown = datetime.fromisoformat(response.json()[0]["starts_at"])
+    assert shown.tzinfo is not None
+    assert abs(shown - event["starts_at"]) < timedelta(seconds=1)
+         
