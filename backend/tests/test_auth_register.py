@@ -1,53 +1,46 @@
 from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.database import ensure_indexes
 from app.main import app
 
-def test_register_creates_user_and_returns_201(client):
-    payload = {
-        "name": "Asha",
-        "email": "asha@example.com",
-        "password": "Secret123",
-    }
 
+@pytest.fixture
+def payload():
+    """A valid registration request body, reused by the tests below."""
+    return {"name": "Asha", "email": "asha@example.com", "password": "Secret123"}
+
+
+def test_register_creates_user_and_returns_201(client, payload):
     response = client.post("/api/auth/register", json=payload)
 
     assert response.status_code == 201
     body = response.json()
-    assert body["email"] == "asha@example.com"
+    assert body["email"] == payload["email"]
     assert "id" in body
     assert "password" not in body
-    
 
-def test_register_rejects_duplicate_email(client, db):
-    payload = {
-        "name": "Asha",
-        "email": "asha@example.com",
-        "password": "Secret123",
-    }
 
+def test_register_rejects_duplicate_email(client, db, payload):
     first = client.post("/api/auth/register", json=payload)
     second = client.post("/api/auth/register", json=payload)
 
     assert first.status_code == 201
     assert second.status_code == 409
     assert second.json()["detail"] == "Email already registered"
-    assert db.users.count_documents({"email": "asha@example.com"}) == 1
-    
-    
-    
-def test_register_returns_409_when_duplicate_slips_past_the_email_check(client, db):
+    assert db.users.count_documents({"email": payload["email"]}) == 1
+
+
+def test_register_returns_409_when_duplicate_slips_past_the_email_check(
+    client, db, payload
+):
+    # `client` is needed so the app uses the test database.
     ensure_indexes(db)
     db.users.insert_one(
-        {"name": "Asha", "email": "asha@example.com", "password_hash": "x"}
+        {"name": "Asha", "email": payload["email"], "password_hash": "x"}
     )
-    payload = {
-        "name": "Asha",
-        "email": "asha@example.com",
-        "password": "Secret123",
-    }
     # Return real HTTP responses instead of raising crashes inside the test.
     lenient_client = TestClient(app, raise_server_exceptions=False)
 
@@ -57,4 +50,4 @@ def test_register_returns_409_when_duplicate_slips_past_the_email_check(client, 
 
     assert response.status_code == 409
     assert response.json()["detail"] == "Email already registered"
-    assert db.users.count_documents({"email": "asha@example.com"}) == 1
+    assert db.users.count_documents({"email": payload["email"]}) == 1

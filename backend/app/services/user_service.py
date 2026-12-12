@@ -7,10 +7,21 @@ from app.security import hash_password
 
 
 def register_user(db: Database, data: UserCreate) -> UserResponse:
-    """Save a new user with a hashed password and return their public details."""
-    if db.users.find_one({"email": data.email}):
+    """Create a new user account and return their public details."""
+    if _email_exists(db, data.email):
         raise EmailAlreadyRegisteredError()
 
+    user_id = _insert_user(db, data)
+    return UserResponse(id=user_id, name=data.name, email=data.email)
+
+
+def _email_exists(db: Database, email: str) -> bool:
+    """Quick friendly check. The unique index is the final guard."""
+    return db.users.find_one({"email": email}) is not None
+
+
+def _insert_user(db: Database, data: UserCreate) -> str:
+    """Save the user with a hashed password and return the new id."""
     try:
         result = db.users.insert_one(
             {
@@ -19,8 +30,7 @@ def register_user(db: Database, data: UserCreate) -> UserResponse:
                 "password_hash": hash_password(data.password),
             }
         )
-    except DuplicateKeyError:
-        # Another request saved the same email between our check and our insert.
-        raise EmailAlreadyRegisteredError()
-
-    return UserResponse(id=str(result.inserted_id), name=data.name, email=data.email)
+    except DuplicateKeyError as error:
+        # Another request saved the same email after our quick check.
+        raise EmailAlreadyRegisteredError() from error
+    return str(result.inserted_id)
