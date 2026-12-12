@@ -22,4 +22,6 @@ def get_current_user(
 
     user_id = decode_access_token(credentials.credentials)
     user = db.users.find_one({"_id": ObjectId(user_id)})
+    if user is None:
+        raise NotAuthenticatedError()
     return UserResponse(id=str(user["_id"]), name=user["name"], email=user["email"])
