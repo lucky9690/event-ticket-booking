@@ -118,4 +118,16 @@ def test_booking_a_missing_event_returns_404(client, db, user_headers):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Event not found"
-    assert db.bookings.count_documents({}) == 0      
+    assert db.bookings.count_documents({}) == 0   
+    
+    
+    
+    
+def test_booking_with_a_malformed_event_id_returns_404(client, db, user_headers):
+    response = client.post(
+        "/api/events/abc/book", json={"tickets": 1}, headers=user_headers
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+    assert db.bookings.count_documents({}) == 0       
