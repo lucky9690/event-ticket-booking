@@ -60,3 +60,12 @@ def test_register_rejects_invalid_email(client, db, payload):
 
     assert response.status_code == 422
     assert db.users.count_documents({}) == 0
+    
+
+def test_register_rejects_short_password(client, db, payload):
+    payload["password"] = "abc"
+
+    response = client.post("/api/auth/register", json=payload)
+
+    assert response.status_code == 422
+    assert db.users.count_documents({}) == 0
