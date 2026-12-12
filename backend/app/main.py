@@ -4,7 +4,7 @@ from fastapi import FastAPI
 
 from app.database import ensure_indexes, get_db
 from app.error_handlers import register_error_handlers
-from app.routers import auth, health
+from app.routers import auth, events, health
 
 
 @asynccontextmanager
@@ -20,6 +20,7 @@ def create_app() -> FastAPI:
     register_error_handlers(application)
     application.include_router(health.router)
     application.include_router(auth.router)
+    application.include_router(events.router)
     return application
 
 

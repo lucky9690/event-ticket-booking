@@ -4,7 +4,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pymongo.database import Database
 
 from app.database import get_db
-from app.errors import NotAuthenticatedError
+from app.errors import AdminRequiredError, NotAuthenticatedError
 from app.schemas import UserResponse
 from app.security import decode_access_token
 from app.services.user_service import to_user_response
@@ -26,3 +26,10 @@ def get_current_user(
     if user is None:
         raise NotAuthenticatedError()
     return to_user_response(user)
+
+
+def require_admin(
+    current_user: UserResponse = Depends(get_current_user),
+) -> UserResponse:
+    """Allow only admins. The role check is not built yet, so deny everyone."""
+    raise AdminRequiredError()

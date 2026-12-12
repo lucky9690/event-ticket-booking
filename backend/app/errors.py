@@ -20,3 +20,9 @@ class NotAuthenticatedError(DomainError):
     """Raised when a protected route is called without a valid login token."""
 
     message = "Not authenticated"
+    
+
+class AdminRequiredError(DomainError):
+    """Raised when a logged-in user without the admin role tries an admin action."""
+
+    message = "Admin access required"

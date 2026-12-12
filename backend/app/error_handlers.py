@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
 from app.errors import (
+    AdminRequiredError,
     DomainError,
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
@@ -13,6 +14,7 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     EmailAlreadyRegisteredError: status.HTTP_409_CONFLICT,
     InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
     NotAuthenticatedError: status.HTTP_401_UNAUTHORIZED,
+    AdminRequiredError: status.HTTP_403_FORBIDDEN,
 }
 
 
