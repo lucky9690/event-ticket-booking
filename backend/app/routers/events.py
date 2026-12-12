@@ -68,3 +68,13 @@ def update_event(
 ):
     """Update an event. Admin only."""
     return event_service.update_event(db, event_id, event)
+
+
+@router.delete(
+    "/events/{event_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
+)
+def delete_event(event_id: str):
+    """Delete an event. Admin only. Deleting is not built yet."""
+    return None
