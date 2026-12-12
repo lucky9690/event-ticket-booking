@@ -2,6 +2,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
+from bson import ObjectId
 from pymongo.collection import Collection
 
 
@@ -22,6 +23,22 @@ def make_event(code: str, starts_in: timedelta, **overrides) -> dict:
     return {**event, **overrides}
 
 
+def make_booking(user_id: str, event_id: ObjectId, **overrides) -> dict:
+    """A stored booking document for the given user and event.
+
+    Pass keyword arguments such as tickets=3 to change any field.
+    """
+    booking = {
+        "user_id": ObjectId(user_id),
+        "event_id": event_id,
+        "tickets": 2,
+        "total_price": 1000.0,
+        "status": "confirmed",
+        "booked_at": datetime.now(timezone.utc),
+    }
+    return {**booking, **overrides}
+
+
 @contextmanager
 def event_code_check_blind():
     """Simulate a race: inside this block, looking up an event finds nothing.
@@ -37,9 +54,8 @@ def event_code_check_blind():
 
     with patch.object(Collection, "find_one", find_one_blind_to_events):
         yield
-        
-        
-        
+
+
 @contextmanager
 def event_read_shows_seats(seats: int):
     """Simulate a race: inside this block, reading an event shows an old seat count.
@@ -55,4 +71,4 @@ def event_read_shows_seats(seats: int):
         return document
 
     with patch.object(Collection, "find_one", stale_find_one):
-        yield        
+        yield
