@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from app.database import insert_unique
 from app.errors import EventCodeAlreadyExistsError
 from app.schemas import EventCreate, EventResponse
-
+from pymongo import ASCENDING
 
 def create_event(db: Database, data: EventCreate) -> EventResponse:
     """Save a new event and return it with its generated id."""
@@ -15,11 +15,11 @@ def create_event(db: Database, data: EventCreate) -> EventResponse:
     return to_event_response(document)
 
 
-
 def list_events(db: Database) -> list[EventResponse]:
-    """Return the events that have not started yet."""
+    """Return the events that have not started yet, soonest first."""
     upcoming = {"starts_at": {"$gt": datetime.now(timezone.utc)}}
-    return [to_event_response(event) for event in db.events.find(upcoming)]
+    cursor = db.events.find(upcoming).sort("starts_at", ASCENDING)
+    return [to_event_response(event) for event in cursor]
 
 
 def to_event_response(event: dict) -> EventResponse:
