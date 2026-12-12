@@ -26,7 +26,17 @@ def test_register_gives_new_users_the_user_role(client, payload):
     response = client.post("/api/auth/register", json=payload)
 
     assert response.status_code == 201
-    assert response.json()["role"] == "user"    
+    assert response.json()["role"] == "user"   
+    
+    
+def test_register_ignores_a_role_sent_by_the_client(client, db, payload):
+    payload["role"] = "admin"
+
+    response = client.post("/api/auth/register", json=payload)
+
+    assert response.status_code == 201
+    assert response.json()["role"] == "user"
+    assert db.users.find_one({"email": payload["email"]})["role"] == "user"     
 
 
 def test_register_rejects_duplicate_email(client, db, payload):
