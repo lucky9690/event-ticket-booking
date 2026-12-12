@@ -1,6 +1,7 @@
 import re
 from datetime import date, datetime, time, timedelta, timezone
 from bson import ObjectId
+from bson.errors import InvalidId
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.database import Database
 from app.errors import EventCodeAlreadyExistsError, EventNotFoundError
@@ -19,8 +20,14 @@ def create_event(db: Database, data: EventCreate) -> EventResponse:
 
 def update_event(db: Database, event_id: str, data: EventCreate) -> EventResponse:
     """Replace an event's details and return the updated event."""
+    try:
+        object_id = ObjectId(event_id)
+    except InvalidId as error:
+        # No event can have an id like this, so it is simply "not found".
+        raise EventNotFoundError() from error
+
     updated = db.events.find_one_and_update(
-        {"_id": ObjectId(event_id)},
+        {"_id": object_id},
         {"$set": data.model_dump()},
         return_document=ReturnDocument.AFTER,
     )
