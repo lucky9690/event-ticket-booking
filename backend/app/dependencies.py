@@ -31,5 +31,7 @@ def get_current_user(
 def require_admin(
     current_user: UserResponse = Depends(get_current_user),
 ) -> UserResponse:
-    """Allow only admins. The role check is not built yet, so deny everyone."""
-    raise AdminRequiredError()
+    """Allow only admins. Everyone else gets a 403."""
+    if current_user.role != "admin":
+        raise AdminRequiredError()
+    return current_user
