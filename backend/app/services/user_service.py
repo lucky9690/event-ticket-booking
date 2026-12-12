@@ -1,6 +1,6 @@
 from pymongo.database import Database
-from pymongo.errors import DuplicateKeyError
 
+from app.database import insert_unique
 from app.errors import EmailAlreadyRegisteredError, InvalidCredentialsError
 from app.schemas import LoginRequest, TokenResponse, UserCreate, UserResponse
 from app.security import create_access_token, hash_password, verify_password
@@ -45,9 +45,7 @@ def _insert_user(db: Database, data: UserCreate) -> dict:
         "password_hash": hash_password(data.password),
         "role": "user",
     }
-    try:
-        db.users.insert_one(document)  # MongoDB adds the "_id" to this dict.
-    except DuplicateKeyError as error:
-        # Another request saved the same email after our quick check.
-        raise EmailAlreadyRegisteredError() from error
+    # If another request saved the same email after our quick check, the
+    # unique index refuses the insert and we raise a clean business error.
+    insert_unique(db.users, document, EmailAlreadyRegisteredError)
     return document
