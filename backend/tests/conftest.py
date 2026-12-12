@@ -5,6 +5,7 @@ from pymongo import MongoClient
 from app.config import settings
 from app.database import get_db
 from app.main import app
+from datetime import datetime, timedelta, timezone
 
 
 @pytest.fixture
@@ -41,3 +42,25 @@ def registered_user(client, credentials):
         "/api/auth/register", json={"name": "Asha", **credentials}
     )
     assert response.status_code == 201
+    
+    
+    
+@pytest.fixture
+def user_headers(client, registered_user, credentials):
+    """Authorization header for a logged-in normal user."""
+    token = client.post("/api/auth/login", json=credentials).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def event_payload():
+    """A valid request body for creating an event, 30 days from now."""
+    return {
+        "code": "EVT001",
+        "name": "Rock Night",
+        "venue": "City Arena",
+        "category": "concert",
+        "starts_at": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
+        "ticket_price": 499.0,
+        "seats_available": 100,
+    }
