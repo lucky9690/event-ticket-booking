@@ -1,5 +1,5 @@
 from datetime import timedelta
-
+from bson import ObjectId
 from tests.helpers import make_event
 
 
@@ -43,3 +43,15 @@ def test_admin_can_update_an_event(client, db, admin_headers, event_payload):
     assert stored["venue"] == "Lake Hall"
     assert stored["ticket_price"] == 650.0
     assert stored["seats_available"] == 80    
+    
+    
+def test_updating_a_missing_event_returns_404(client, admin_headers, event_payload):
+    missing_id = ObjectId()  # a valid id that no event has
+
+    response = client.put(
+        f"/api/events/{missing_id}", json=event_payload, headers=admin_headers
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+    
