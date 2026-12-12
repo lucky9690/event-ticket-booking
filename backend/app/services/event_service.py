@@ -30,6 +30,8 @@ def search_events(
     name: str | None = None,
     venue: str | None = None,
     category: str | None = None,
+    min_price: float | None = None,
+    max_price: float | None = None,
 ) -> list[EventResponse]:
     """Return events matching the search, soonest first."""
     query: dict = {}
@@ -39,6 +41,10 @@ def search_events(
         query["venue"] = _contains_text(venue)
     if category:
         query["category"] = _equals_text(category)
+    if min_price is not None:
+        query.setdefault("ticket_price", {})["$gte"] = min_price
+    if max_price is not None:
+        query.setdefault("ticket_price", {})["$lte"] = max_price
     return _find_events(db, query)
 
 

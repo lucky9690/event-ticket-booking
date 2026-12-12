@@ -39,7 +39,11 @@ def search_events(
     name: str | None = None,
     venue: str | None = None,
     category: str | None = None,
+    min_price: float | None = None,
+    max_price: float | None = None,
     db: Database = Depends(get_db),
 ):
     """Search events. Any logged-in user may call this."""
-    return event_service.search_events(db, name, venue, category)
+    return event_service.search_events(
+        db, name, venue, category, min_price, max_price
+    )
