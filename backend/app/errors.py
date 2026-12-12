@@ -37,3 +37,10 @@ class EventNotFoundError(DomainError):
     """Raised when an event is asked for by an id that no event has."""
 
     message = "Event not found"    
+    
+    
+    
+class NotEnoughSeatsError(DomainError):
+    """Raised when someone books more tickets than the event has seats left."""
+
+    message = "Not enough seats available"    

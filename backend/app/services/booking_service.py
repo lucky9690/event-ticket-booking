@@ -1,9 +1,10 @@
 from datetime import datetime, timezone
-
+from app.errors import NotEnoughSeatsError
 from bson import ObjectId
 from pymongo.database import Database
 
 from app.schemas import BookingResponse, UserResponse
+
 
 
 def book_tickets(
@@ -11,6 +12,9 @@ def book_tickets(
 ) -> BookingResponse:
     """Book tickets for a user, use up the seats and return the booking."""
     event = db.events.find_one({"_id": ObjectId(event_id)})
+
+    if tickets > event["seats_available"]:
+        raise NotEnoughSeatsError()
 
     booking = {
         "user_id": ObjectId(user.id),
@@ -26,6 +30,7 @@ def book_tickets(
     )
     db.bookings.insert_one(booking)  # MongoDB adds the "_id" to this dict.
     return to_booking_response(booking)
+
 
 
 def to_booking_response(booking: dict) -> BookingResponse:

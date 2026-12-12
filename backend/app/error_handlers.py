@@ -9,12 +9,14 @@ from app.errors import (
     EventNotFoundError,
     InvalidCredentialsError,
     NotAuthenticatedError,
+    NotEnoughSeatsError,
 )
 
 # Which HTTP status each business error should produce.
 STATUS_BY_ERROR: dict[type[DomainError], int] = {
     EmailAlreadyRegisteredError: status.HTTP_409_CONFLICT,
     EventCodeAlreadyExistsError: status.HTTP_409_CONFLICT,
+    NotEnoughSeatsError: status.HTTP_409_CONFLICT,
     EventNotFoundError: status.HTTP_404_NOT_FOUND,
     InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
     NotAuthenticatedError: status.HTTP_401_UNAUTHORIZED,
