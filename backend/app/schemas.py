@@ -1,11 +1,11 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
 
 class UserCreate(BaseModel):
     """Data the client sends to register."""
 
     name: str
-    email: str
+    email: EmailStr
     password: str
 
 
