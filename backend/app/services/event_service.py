@@ -43,18 +43,20 @@ def search_events(
         query["venue"] = _contains_text(venue)
     if category:
         query["category"] = _equals_text(category)
-    if min_price is not None:
-        query.setdefault("ticket_price", {})["$gte"] = min_price
-    if max_price is not None:
-        query.setdefault("ticket_price", {})["$lte"] = max_price
-    if date_from is not None:
-        start = datetime.combine(date_from, time.min, tzinfo=timezone.utc)
-        query.setdefault("starts_at", {})["$gte"] = start
-    if date_to is not None:
+
+    price = _bounds(min_price, max_price)
+    if price:
+        query["ticket_price"] = price
+
+    starts = _bounds(
+        _start_of_day(date_from) if date_from is not None else None,
         # Everything before the start of the next day, so the last day is included.
-        day_after = date_to + timedelta(days=1)
-        end = datetime.combine(day_after, time.min, tzinfo=timezone.utc)
-        query.setdefault("starts_at", {})["$lt"] = end
+        _start_of_day(date_to + timedelta(days=1)) if date_to is not None else None,
+        upper_inclusive=False,
+    )
+    if starts:
+        query["starts_at"] = starts
+
     return _find_events(db, query)
 
 
@@ -83,6 +85,21 @@ def _equals_text(text: str) -> dict:
     """Filter for 'is exactly this text', ignoring capital letters."""
     # The anchors ^ and $ make the whole value match, not just a part of it.
     return {"$regex": f"^{re.escape(text)}$", "$options": "i"}
+
+
+def _bounds(lower=None, upper=None, upper_inclusive: bool = True) -> dict:
+    """Filter for 'from lower to upper'. A missing bound is simply left out."""
+    bounds: dict = {}
+    if lower is not None:  # "is not None" so a bound of 0 still counts.
+        bounds["$gte"] = lower
+    if upper is not None:
+        bounds["$lte" if upper_inclusive else "$lt"] = upper
+    return bounds
+
+
+def _start_of_day(day: date) -> datetime:
+    """The first moment of the given day, in UTC."""
+    return datetime.combine(day, time.min, tzinfo=timezone.utc)
 
 
 def _find_events(db: Database, query: dict) -> list[EventResponse]:
