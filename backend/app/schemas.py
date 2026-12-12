@@ -55,7 +55,8 @@ class EventResponse(EventCreate):
 class BookingCreate(BaseModel):
     """Data a user sends to book tickets."""
 
-    tickets: int
+    tickets: int = Field(ge=1)
+
 
 
 class BookingResponse(BaseModel):
