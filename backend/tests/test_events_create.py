@@ -84,4 +84,15 @@ def test_event_with_a_negative_price_is_rejected(
     response = client.post("/api/events", json=event_payload, headers=admin_headers)
 
     assert response.status_code == 422
-    assert db.events.count_documents({}) == 0        
+    assert db.events.count_documents({}) == 0     
+    
+   
+def test_event_with_negative_seats_is_rejected(
+    client, db, admin_headers, event_payload
+):
+    event_payload["seats_available"] = -1
+
+    response = client.post("/api/events", json=event_payload, headers=admin_headers)
+
+    assert response.status_code == 422
+    assert db.events.count_documents({}) == 0       
