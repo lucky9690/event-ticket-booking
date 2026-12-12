@@ -16,3 +16,15 @@ def my_bookings(
 ):
     """List the bookings of the logged-in user."""
     return booking_service.list_user_bookings(db, current_user)
+
+
+
+
+@router.post("/{booking_id}/cancel", response_model=BookingResponse)
+def cancel_booking(
+    booking_id: str,
+    current_user: UserResponse = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Cancel one of the logged-in user's bookings."""
+    return booking_service.cancel_booking(db, booking_id, current_user)
