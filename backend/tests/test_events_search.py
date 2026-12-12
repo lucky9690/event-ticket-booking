@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime,timedelta, timezone
 from tests.helpers import make_event
 import pytest
 
@@ -133,3 +133,30 @@ def test_a_max_price_of_zero_finds_only_free_events(client, db, user_headers):
     )
 
     assert [event["code"] for event in response.json()] == ["EVT001"]    
+    
+    
+def noon_in(days: int) -> datetime:
+    """Noon UTC, the given number of days from today."""
+    day = datetime.now(timezone.utc) + timedelta(days=days)
+    return day.replace(hour=12, minute=0, second=0, microsecond=0)
+
+
+def test_search_by_date_range_returns_only_events_inside_it(
+    client, db, user_headers
+):
+    for code, days in [("EVT001", 10), ("EVT002", 15), ("EVT003", 20)]:
+        db.events.insert_one(
+            make_event(code, timedelta(days=days), starts_at=noon_in(days))
+        )
+
+    response = client.get(
+        "/api/events/search",
+        params={
+            "date_from": noon_in(13).date().isoformat(),
+            "date_to": noon_in(17).date().isoformat(),
+        },
+        headers=user_headers,
+    )
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == ["EVT002"]    
