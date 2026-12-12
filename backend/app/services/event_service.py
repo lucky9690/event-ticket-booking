@@ -1,11 +1,13 @@
 import re
 from datetime import date, datetime, time, timedelta, timezone
+
 from bson import ObjectId
 from bson.errors import InvalidId
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.database import Database
-from app.errors import EventCodeAlreadyExistsError, EventNotFoundError
+
 from app.database import insert_unique
+from app.errors import EventCodeAlreadyExistsError, EventNotFoundError
 from app.schemas import EventCreate, EventResponse
 
 
@@ -18,16 +20,11 @@ def create_event(db: Database, data: EventCreate) -> EventResponse:
     insert_unique(db.events, document, EventCodeAlreadyExistsError)
     return to_event_response(document)
 
+
 def update_event(db: Database, event_id: str, data: EventCreate) -> EventResponse:
     """Replace an event's details and return the updated event."""
-    try:
-        object_id = ObjectId(event_id)
-    except InvalidId as error:
-        # No event can have an id like this, so it is simply "not found".
-        raise EventNotFoundError() from error
-
     updated = db.events.find_one_and_update(
-        {"_id": object_id},
+        {"_id": _to_object_id(event_id)},
         {"$set": data.model_dump()},
         return_document=ReturnDocument.AFTER,
     )
@@ -88,6 +85,15 @@ def to_event_response(event: dict) -> EventResponse:
         ticket_price=event["ticket_price"],
         seats_available=event["seats_available"],
     )
+
+
+def _to_object_id(event_id: str) -> ObjectId:
+    """Turn the id from a URL into a MongoDB id. A malformed id means 'not found'."""
+    try:
+        return ObjectId(event_id)
+    except InvalidId as error:
+        # No event can have an id like this.
+        raise EventNotFoundError() from error
 
 
 def _contains_text(text: str) -> dict:
