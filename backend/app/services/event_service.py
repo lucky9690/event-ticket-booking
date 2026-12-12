@@ -1,11 +1,9 @@
 import re
 from datetime import date, datetime, time, timedelta, timezone
 from bson import ObjectId
-from bson.errors import InvalidId
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.database import Database
-
-from app.database import insert_unique, unique_violation_as
+from app.database import insert_unique, to_object_id, unique_violation_as
 from app.errors import EventCodeAlreadyExistsError, EventNotFoundError
 from app.schemas import EventCreate, EventResponse
 
@@ -22,7 +20,7 @@ def create_event(db: Database, data: EventCreate) -> EventResponse:
 
 def update_event(db: Database, event_id: str, data: EventCreate) -> EventResponse:
     """Replace an event's details and return the updated event."""
-    object_id = _to_object_id(event_id)
+    object_id = _to_object_id(event_id, EventNotFoundError)
 
     if _code_is_taken(db, data.code, ignoring=object_id):
         raise EventCodeAlreadyExistsError()
@@ -43,9 +41,10 @@ def update_event(db: Database, event_id: str, data: EventCreate) -> EventRespons
 
 def delete_event(db: Database, event_id: str) -> None:
     """Delete the event with this id."""
-    result = db.events.delete_one({"_id": _to_object_id(event_id)})
+    result = db.events.delete_one({"_id": to_object_id(event_id, EventNotFoundError)})
     if result.deleted_count == 0:
         raise EventNotFoundError()
+    
 
 def list_events(db: Database) -> list[EventResponse]:
     """Return the events that have not started yet, soonest first."""
@@ -101,13 +100,7 @@ def to_event_response(event: dict) -> EventResponse:
     )
 
 
-def _to_object_id(event_id: str) -> ObjectId:
-    """Turn the id from a URL into a MongoDB id. A malformed id means 'not found'."""
-    try:
-        return ObjectId(event_id)
-    except InvalidId as error:
-        # No event can have an id like this.
-        raise EventNotFoundError() from error
+
     
     
 def _code_is_taken(

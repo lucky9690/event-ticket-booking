@@ -1,5 +1,7 @@
 from contextlib import contextmanager
 
+from bson import ObjectId
+from bson.errors import InvalidId
 from pymongo import ASCENDING, MongoClient
 from pymongo.collection import Collection
 from pymongo.database import Database
@@ -25,6 +27,15 @@ def ensure_indexes(db: Database) -> None:
     """Create the rules the database must enforce itself. Safe to run many times."""
     db.users.create_index([("email", ASCENDING)], unique=True)
     db.events.create_index([("code", ASCENDING)], unique=True)
+
+
+def to_object_id(value: str, error_class: type[Exception]) -> ObjectId:
+    """Turn an id from a URL into a MongoDB id. A malformed id raises the given error."""
+    try:
+        return ObjectId(value)
+    except InvalidId as invalid:
+        # No document can have an id like this.
+        raise error_class() from invalid
 
 
 @contextmanager
