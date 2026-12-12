@@ -64,3 +64,13 @@ def event_payload():
         "ticket_price": 499.0,
         "seats_available": 100,
     }
+    
+    
+@pytest.fixture
+def admin_headers(client, db):
+    """Authorization header for a logged-in admin."""
+    admin = {"email": "admin@example.com", "password": "AdminPass123"}
+    client.post("/api/auth/register", json={"name": "Admin", **admin})
+    db.users.update_one({"email": admin["email"]}, {"$set": {"role": "admin"}})
+    token = client.post("/api/auth/login", json=admin).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}    
