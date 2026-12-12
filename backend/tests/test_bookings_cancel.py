@@ -20,3 +20,24 @@ def test_user_can_cancel_their_own_booking(client, db, user_headers):
     assert body["status"] == "cancelled"
     assert db.bookings.find_one({"_id": booking_id})["status"] == "cancelled"
     assert db.events.find_one({"_id": event_id})["seats_available"] == 10
+    
+    
+    
+def test_user_cannot_cancel_someone_elses_booking(client, db, user_headers):
+    other = client.post(
+        "/api/auth/register",
+        json={"name": "Ravi", "email": "ravi@example.com", "password": "Secret123"},
+    ).json()
+    event_id = db.events.insert_one(
+        make_event("EVT001", timedelta(days=10), seats_available=8)
+    ).inserted_id
+    booking_id = db.bookings.insert_one(
+        make_booking(other["id"], event_id, tickets=2)
+    ).inserted_id
+
+    response = client.post(f"/api/bookings/{booking_id}/cancel", headers=user_headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Booking not found"
+    assert db.bookings.find_one({"_id": booking_id})["status"] == "confirmed"
+    assert db.events.find_one({"_id": event_id})["seats_available"] == 8    
