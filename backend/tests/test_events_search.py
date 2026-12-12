@@ -1,7 +1,6 @@
 from datetime import timedelta
-
 from tests.helpers import make_event
-
+import pytest
 
 def test_search_by_name_matches_part_of_the_name_ignoring_case(
     client, db, user_headers
@@ -87,3 +86,50 @@ def test_search_by_price_range_returns_only_events_inside_it(
 
     assert response.status_code == 200
     assert [event["code"] for event in response.json()] == ["EVT002"]
+    
+    
+def test_price_range_includes_events_priced_exactly_on_the_edges(
+    client, db, user_headers
+):
+    db.events.insert_one(make_event("EVT001", timedelta(days=10), ticket_price=199))
+    db.events.insert_one(make_event("EVT002", timedelta(days=20), ticket_price=200))
+    db.events.insert_one(make_event("EVT003", timedelta(days=30), ticket_price=600))
+    db.events.insert_one(make_event("EVT004", timedelta(days=40), ticket_price=601))
+
+    response = client.get(
+        "/api/events/search",
+        params={"min_price": 200, "max_price": 600},
+        headers=user_headers,
+    )
+
+    assert [event["code"] for event in response.json()] == ["EVT002", "EVT003"]
+
+
+@pytest.mark.parametrize(
+    "params, expected_codes",
+    [
+        ({"min_price": 300}, ["EVT002", "EVT003"]),
+        ({"max_price": 300}, ["EVT001"]),
+    ],
+)
+def test_price_search_works_with_only_one_bound(
+    client, db, user_headers, params, expected_codes
+):
+    db.events.insert_one(make_event("EVT001", timedelta(days=10), ticket_price=100))
+    db.events.insert_one(make_event("EVT002", timedelta(days=20), ticket_price=500))
+    db.events.insert_one(make_event("EVT003", timedelta(days=30), ticket_price=900))
+
+    response = client.get("/api/events/search", params=params, headers=user_headers)
+
+    assert [event["code"] for event in response.json()] == expected_codes
+
+
+def test_a_max_price_of_zero_finds_only_free_events(client, db, user_headers):
+    db.events.insert_one(make_event("EVT001", timedelta(days=10), ticket_price=0))
+    db.events.insert_one(make_event("EVT002", timedelta(days=20), ticket_price=100))
+
+    response = client.get(
+        "/api/events/search", params={"max_price": 0}, headers=user_headers
+    )
+
+    assert [event["code"] for event in response.json()] == ["EVT001"]    
