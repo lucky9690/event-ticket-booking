@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, EmailStr, Field
 
 
@@ -30,3 +32,28 @@ class TokenResponse(BaseModel):
 
     access_token: str
     token_type: str = "bearer"
+
+
+class EventCreate(BaseModel):
+    """Data an admin sends to create an event."""
+
+    code: str
+    name: str
+    venue: str
+    category: str
+    starts_at: datetime
+    ticket_price: float
+    seats_available: int
+
+
+class EventResponse(BaseModel):
+    """An event as we send it back, including its unique id."""
+
+    id: str
+    code: str
+    name: str
+    venue: str
+    category: str
+    starts_at: datetime
+    ticket_price: float
+    seats_available: int

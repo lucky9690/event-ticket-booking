@@ -1,15 +1,20 @@
 from fastapi import APIRouter, Depends, status
+from pymongo.database import Database
 
+from app.database import get_db
 from app.dependencies import require_admin
+from app.schemas import EventCreate, EventResponse
+from app.services import event_service
 
 router = APIRouter(prefix="/api", tags=["events"])
 
 
 @router.post(
     "/events",
+    response_model=EventResponse,
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_admin)],
 )
-def create_event():
-    """Create an event. Admin only. Saving events is not built yet."""
-    return {}
+def create_event(event: EventCreate, db: Database = Depends(get_db)):
+    """Create an event. Admin only."""
+    return event_service.create_event(db, event)
