@@ -14,3 +14,9 @@ class InvalidCredentialsError(DomainError):
     """Raised when the email or password given at login is wrong."""
 
     message = "Invalid email or password"
+    
+    
+class NotAuthenticatedError(DomainError):
+    """Raised when a protected route is called without a valid login token."""
+
+    message = "Not authenticated"
