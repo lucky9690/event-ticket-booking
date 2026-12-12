@@ -43,8 +43,9 @@ def update_event(db: Database, event_id: str, data: EventCreate) -> EventRespons
 
 def delete_event(db: Database, event_id: str) -> None:
     """Delete the event with this id."""
-    db.events.delete_one({"_id": _to_object_id(event_id)})
-
+    result = db.events.delete_one({"_id": _to_object_id(event_id)})
+    if result.deleted_count == 0:
+        raise EventNotFoundError()
 
 def list_events(db: Database) -> list[EventResponse]:
     """Return the events that have not started yet, soonest first."""
