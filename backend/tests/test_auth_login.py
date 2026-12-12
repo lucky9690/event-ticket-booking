@@ -32,4 +32,15 @@ def test_login_rejects_wrong_password(client, registered_user, credentials):
 
     assert response.status_code == 401
     assert response.json()["detail"] == "Invalid email or password"
-    assert "access_token" not in response.json()    
+    assert "access_token" not in response.json() 
+    
+
+
+def test_login_rejects_unknown_email(client, registered_user, credentials):
+    response = client.post(
+        "/api/auth/login", json={**credentials, "email": "nobody@example.com"}
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid email or password"
+    assert "access_token" not in response.json()   
