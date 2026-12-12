@@ -1,0 +1,17 @@
+from datetime import timedelta
+
+from tests.helpers import make_event
+
+
+def test_search_by_name_matches_part_of_the_name_ignoring_case(
+    client, db, user_headers
+):
+    db.events.insert_one(make_event("EVT001", timedelta(days=10), name="Rock Night"))
+    db.events.insert_one(make_event("EVT002", timedelta(days=20), name="Jazz Evening"))
+
+    response = client.get(
+        "/api/events/search", params={"name": "rock"}, headers=user_headers
+    )
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == ["EVT001"]
