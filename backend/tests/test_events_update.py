@@ -64,4 +64,21 @@ def test_updating_with_a_malformed_id_returns_404(
     )
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Event not found"    
+    assert response.json()["detail"] == "Event not found" 
+    
+  
+def test_updating_to_a_code_another_event_uses_returns_409(
+    client, db, admin_headers, event_payload
+):
+    db.events.insert_one(make_event("EVT001", timedelta(days=10)))
+    second_id = db.events.insert_one(make_event("EVT002", timedelta(days=20))).inserted_id
+
+    response = client.put(
+        f"/api/events/{second_id}",
+        json={**event_payload, "code": "EVT001"},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Event code already exists"
+    assert db.events.find_one({"_id": second_id})["code"] == "EVT002"       
