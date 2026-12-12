@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-
+from app.errors import NotAuthenticatedError
 import bcrypt
 import jwt
 
@@ -27,7 +27,11 @@ def create_access_token(user_id: str) -> str:
 
 def decode_access_token(token: str) -> str:
     """Check the token's signature and expiry, and return the user id inside it."""
-    claims = jwt.decode(
-        token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm]
-    )
+    try:
+        claims = jwt.decode(
+            token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm]
+        )
+    except jwt.PyJWTError as error:
+        # Malformed, tampered or expired tokens all end up here.
+        raise NotAuthenticatedError() from error
     return claims["sub"]
