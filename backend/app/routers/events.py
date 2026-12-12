@@ -28,3 +28,13 @@ def create_event(event: EventCreate, db: Database = Depends(get_db)):
 def list_events(db: Database = Depends(get_db)):
     """List events. Any logged-in user may call this."""
     return event_service.list_events(db)
+
+
+@router.get(
+    "/events/search",
+    response_model=list[EventResponse],
+    dependencies=[Depends(get_current_user)],
+)
+def search_events(name: str | None = None, db: Database = Depends(get_db)):
+    """Search events. Any logged-in user may call this."""
+    return event_service.search_events(db, name)
