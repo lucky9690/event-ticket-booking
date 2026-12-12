@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, status
 from pymongo.database import Database
-
+from datetime import date
 from app.database import get_db
 from app.dependencies import get_current_user, require_admin
 from app.schemas import EventCreate, EventResponse
@@ -41,9 +41,18 @@ def search_events(
     category: str | None = None,
     min_price: float | None = None,
     max_price: float | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
     db: Database = Depends(get_db),
 ):
     """Search events. Any logged-in user may call this."""
     return event_service.search_events(
-        db, name, venue, category, min_price, max_price
+        db,
+        name=name,
+        venue=venue,
+        category=category,
+        min_price=min_price,
+        max_price=max_price,
+        date_from=date_from,
+        date_to=date_to,
     )

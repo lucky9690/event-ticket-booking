@@ -1,5 +1,5 @@
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 from pymongo import ASCENDING
 from pymongo.database import Database
@@ -32,6 +32,8 @@ def search_events(
     category: str | None = None,
     min_price: float | None = None,
     max_price: float | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> list[EventResponse]:
     """Return events matching the search, soonest first."""
     query: dict = {}
@@ -45,6 +47,14 @@ def search_events(
         query.setdefault("ticket_price", {})["$gte"] = min_price
     if max_price is not None:
         query.setdefault("ticket_price", {})["$lte"] = max_price
+    if date_from is not None:
+        start = datetime.combine(date_from, time.min, tzinfo=timezone.utc)
+        query.setdefault("starts_at", {})["$gte"] = start
+    if date_to is not None:
+        # Everything before the start of the next day, so the last day is included.
+        day_after = date_to + timedelta(days=1)
+        end = datetime.combine(day_after, time.min, tzinfo=timezone.utc)
+        query.setdefault("starts_at", {})["$lt"] = end
     return _find_events(db, query)
 
 
