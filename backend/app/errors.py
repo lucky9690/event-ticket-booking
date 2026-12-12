@@ -26,3 +26,8 @@ class AdminRequiredError(DomainError):
     """Raised when a logged-in user without the admin role tries an admin action."""
 
     message = "Admin access required"
+    
+class EventCodeAlreadyExistsError(DomainError):
+    """Raised when an event is saved with a code that another event already uses."""
+
+    message = "Event code already exists"    
