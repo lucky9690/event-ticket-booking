@@ -23,3 +23,10 @@ def test_logged_in_user_sees_an_upcoming_event(client, db, user_headers):
     events = response.json()
     assert len(events) == 1
     assert events[0]["code"] == "EVT001"
+    
+    
+def test_listing_events_requires_a_login(client):
+    response = client.get("/api/events")
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Not authenticated"    
