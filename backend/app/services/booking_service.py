@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from app.errors import NotEnoughSeatsError
+from app.errors import EventAlreadyStartedError, NotEnoughSeatsError
 from bson import ObjectId
 from pymongo.database import Database
 
@@ -12,7 +12,10 @@ def book_tickets(
 ) -> BookingResponse:
     """Book tickets for a user, use up the seats and return the booking."""
     event = db.events.find_one({"_id": ObjectId(event_id)})
+    now = datetime.now(timezone.utc)
 
+    if event["starts_at"] <= now:
+        raise EventAlreadyStartedError()
     if tickets > event["seats_available"]:
         raise NotEnoughSeatsError()
 
@@ -23,14 +26,13 @@ def book_tickets(
         # The price is saved at booking time, so later price changes don't affect it.
         "total_price": event["ticket_price"] * tickets,
         "status": "confirmed",
-        "booked_at": datetime.now(timezone.utc),
+        "booked_at": now,
     }
     db.events.update_one(
         {"_id": event["_id"]}, {"$inc": {"seats_available": -tickets}}
     )
     db.bookings.insert_one(booking)  # MongoDB adds the "_id" to this dict.
     return to_booking_response(booking)
-
 
 
 def to_booking_response(booking: dict) -> BookingResponse:

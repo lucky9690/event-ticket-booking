@@ -44,3 +44,10 @@ class NotEnoughSeatsError(DomainError):
     """Raised when someone books more tickets than the event has seats left."""
 
     message = "Not enough seats available"    
+    
+    
+    
+class EventAlreadyStartedError(DomainError):
+    """Raised when someone tries to book an event whose start time has passed."""
+
+    message = "Event has already started"    
