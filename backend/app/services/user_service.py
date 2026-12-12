@@ -12,7 +12,7 @@ def register_user(db: Database, data: UserCreate) -> UserResponse:
         raise EmailAlreadyRegisteredError()
 
     user_id = _insert_user(db, data)
-    return UserResponse(id=user_id, name=data.name, email=data.email)
+    return UserResponse(id=user_id, name=data.name, email=data.email, role="user")
 
 
 def login_user(db: Database, data: LoginRequest) -> TokenResponse:
@@ -36,6 +36,7 @@ def _insert_user(db: Database, data: UserCreate) -> str:
                 "name": data.name,
                 "email": data.email,
                 "password_hash": hash_password(data.password),
+                "role": "user",
             }
         )
     except DuplicateKeyError as error:
