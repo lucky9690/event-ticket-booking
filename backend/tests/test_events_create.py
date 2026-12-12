@@ -27,3 +27,17 @@ def test_created_event_is_returned_and_saved(
         event_payload["starts_at"]
     )
     assert db.events.count_documents({"code": event_payload["code"]}) == 1    
+    
+    
+def test_duplicate_event_code_is_rejected(client, db, admin_headers, event_payload):
+    first = client.post("/api/events", json=event_payload, headers=admin_headers)
+    second = client.post(
+        "/api/events",
+        json={**event_payload, "name": "A Different Show"},
+        headers=admin_headers,
+    )
+
+    assert first.status_code == 201
+    assert second.status_code == 409
+    assert second.json()["detail"] == "Event code already exists"
+    assert db.events.count_documents({"code": event_payload["code"]}) == 1    
