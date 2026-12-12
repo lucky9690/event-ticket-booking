@@ -21,6 +21,12 @@ def test_register_creates_user_and_returns_201(client, payload):
     assert body["email"] == payload["email"]
     assert "id" in body
     assert "password" not in body
+    
+def test_register_gives_new_users_the_user_role(client, payload):
+    response = client.post("/api/auth/register", json=payload)
+
+    assert response.status_code == 201
+    assert response.json()["role"] == "user"    
 
 
 def test_register_rejects_duplicate_email(client, db, payload):
