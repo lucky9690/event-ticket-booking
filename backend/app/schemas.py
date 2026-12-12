@@ -42,7 +42,7 @@ class EventCreate(BaseModel):
     venue: str
     category: str
     starts_at: datetime
-    ticket_price: float
+    ticket_price: float = Field(ge=0)
     seats_available: int
 
 
