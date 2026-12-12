@@ -51,3 +51,12 @@ def test_register_returns_409_when_duplicate_slips_past_the_email_check(
     assert response.status_code == 409
     assert response.json()["detail"] == "Email already registered"
     assert db.users.count_documents({"email": payload["email"]}) == 1
+    
+
+def test_register_rejects_invalid_email(client, db, payload):
+    payload["email"] = "not-an-email"
+
+    response = client.post("/api/auth/register", json=payload)
+
+    assert response.status_code == 422
+    assert db.users.count_documents({}) == 0
