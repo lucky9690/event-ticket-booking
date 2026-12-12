@@ -50,3 +50,21 @@ class EventResponse(EventCreate):
     """An event as we send it back: everything an admin sent, plus its unique id."""
 
     id: str
+    
+    
+class BookingCreate(BaseModel):
+    """Data a user sends to book tickets."""
+
+    tickets: int
+
+
+class BookingResponse(BaseModel):
+    """A booking as we send it back."""
+
+    id: str
+    event_id: str
+    user_id: str
+    tickets: int
+    total_price: float
+    status: str
+    booked_at: datetime    

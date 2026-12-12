@@ -1,10 +1,18 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends, status
 from pymongo.database import Database
-from datetime import date
+
 from app.database import get_db
 from app.dependencies import get_current_user, require_admin
-from app.schemas import EventCreate, EventResponse
-from app.services import event_service
+from app.schemas import (
+    BookingCreate,
+    BookingResponse,
+    EventCreate,
+    EventResponse,
+    UserResponse,
+)
+from app.services import booking_service, event_service
 
 router = APIRouter(prefix="/api", tags=["events"])
 
@@ -28,6 +36,28 @@ def create_event(event: EventCreate, db: Database = Depends(get_db)):
 def list_events(db: Database = Depends(get_db)):
     """List events. Any logged-in user may call this."""
     return event_service.list_events(db)
+
+
+@router.put(
+    "/events/{event_id}",
+    response_model=EventResponse,
+    dependencies=[Depends(require_admin)],
+)
+def update_event(
+    event_id: str, event: EventCreate, db: Database = Depends(get_db)
+):
+    """Update an event. Admin only."""
+    return event_service.update_event(db, event_id, event)
+
+
+@router.delete(
+    "/events/{event_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
+)
+def delete_event(event_id: str, db: Database = Depends(get_db)):
+    """Delete an event. Admin only."""
+    event_service.delete_event(db, event_id)
 
 
 @router.get(
@@ -56,26 +86,18 @@ def search_events(
         date_from=date_from,
         date_to=date_to,
     )
-    
-    
-@router.put(
-    "/events/{event_id}",
-    response_model=EventResponse,
-    dependencies=[Depends(require_admin)],
+
+
+@router.post(
+    "/events/{event_id}/book",
+    response_model=BookingResponse,
+    status_code=status.HTTP_201_CREATED,
 )
-def update_event(
-    event_id: str, event: EventCreate, db: Database = Depends(get_db)
+def book_event(
+    event_id: str,
+    booking: BookingCreate,
+    current_user: UserResponse = Depends(get_current_user),
+    db: Database = Depends(get_db),
 ):
-    """Update an event. Admin only."""
-    return event_service.update_event(db, event_id, event)
-
-
-
-@router.delete(
-    "/events/{event_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(require_admin)],
-)
-def delete_event(event_id: str, db: Database = Depends(get_db)):
-    """Delete an event. Admin only."""
-    event_service.delete_event(db, event_id)
+    """Book tickets for an event. Any logged-in user may call this."""
+    return booking_service.book_tickets(db, event_id, current_user, booking.tickets)

@@ -1,0 +1,41 @@
+from datetime import datetime, timezone
+
+from bson import ObjectId
+from pymongo.database import Database
+
+from app.schemas import BookingResponse, UserResponse
+
+
+def book_tickets(
+    db: Database, event_id: str, user: UserResponse, tickets: int
+) -> BookingResponse:
+    """Book tickets for a user, use up the seats and return the booking."""
+    event = db.events.find_one({"_id": ObjectId(event_id)})
+
+    booking = {
+        "user_id": ObjectId(user.id),
+        "event_id": event["_id"],
+        "tickets": tickets,
+        # The price is saved at booking time, so later price changes don't affect it.
+        "total_price": event["ticket_price"] * tickets,
+        "status": "confirmed",
+        "booked_at": datetime.now(timezone.utc),
+    }
+    db.events.update_one(
+        {"_id": event["_id"]}, {"$inc": {"seats_available": -tickets}}
+    )
+    db.bookings.insert_one(booking)  # MongoDB adds the "_id" to this dict.
+    return to_booking_response(booking)
+
+
+def to_booking_response(booking: dict) -> BookingResponse:
+    """Turn a stored booking document into the details we send out."""
+    return BookingResponse(
+        id=str(booking["_id"]),
+        event_id=str(booking["event_id"]),
+        user_id=str(booking["user_id"]),
+        tickets=booking["tickets"],
+        total_price=booking["total_price"],
+        status=booking["status"],
+        booked_at=booking["booked_at"],
+    )
