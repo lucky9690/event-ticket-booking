@@ -88,4 +88,20 @@ def test_booking_a_sold_out_event_is_rejected(client, db, user_headers):
     assert response.status_code == 409
     assert response.json()["detail"] == "Not enough seats available"
     assert db.events.find_one({"_id": event_id})["seats_available"] == 0
-    assert db.bookings.count_documents({}) == 0    
+    assert db.bookings.count_documents({}) == 0 
+    
+    
+
+def test_booking_a_past_event_is_rejected(client, db, user_headers):
+    event_id = db.events.insert_one(
+        make_event("EVT001", timedelta(days=-1), seats_available=10)
+    ).inserted_id
+
+    response = client.post(
+        f"/api/events/{event_id}/book", json={"tickets": 1}, headers=user_headers
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Event has already started"
+    assert db.events.find_one({"_id": event_id})["seats_available"] == 10
+    assert db.bookings.count_documents({}) == 0       
