@@ -23,3 +23,11 @@ def create_access_token(user_id: str) -> str:
     )
     claims = {"sub": user_id, "exp": expires_at}
     return jwt.encode(claims, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
+
+
+def decode_access_token(token: str) -> str:
+    """Check the token's signature and expiry, and return the user id inside it."""
+    claims = jwt.decode(
+        token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm]
+    )
+    return claims["sub"]
