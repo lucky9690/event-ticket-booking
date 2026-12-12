@@ -31,11 +31,9 @@ def search_events(
     """Return events matching the search, soonest first."""
     query: dict = {}
     if name:
-        # re.escape makes the text match literally, so characters like "." or "("
-        # typed by a user can't change the meaning of the search.
-        query["name"] = {"$regex": re.escape(name), "$options": "i"}
+        query["name"] = _contains_text(name)
     if venue:
-        query["venue"] = {"$regex": re.escape(venue), "$options": "i"}
+        query["venue"] = _contains_text(venue)
     return _find_events(db, query)
 
 
@@ -51,6 +49,13 @@ def to_event_response(event: dict) -> EventResponse:
         ticket_price=event["ticket_price"],
         seats_available=event["seats_available"],
     )
+
+
+def _contains_text(text: str) -> dict:
+    """Filter for 'contains this text', ignoring capital letters."""
+    # re.escape makes the text match literally, so characters like "." or "("
+    # typed by a user can't change the meaning of the search.
+    return {"$regex": re.escape(text), "$options": "i"}
 
 
 def _find_events(db: Database, query: dict) -> list[EventResponse]:
