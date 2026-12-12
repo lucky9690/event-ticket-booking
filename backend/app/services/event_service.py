@@ -1,5 +1,5 @@
 from pymongo.database import Database
-
+from datetime import datetime, timezone
 from app.database import insert_unique
 from app.errors import EventCodeAlreadyExistsError
 from app.schemas import EventCreate, EventResponse
@@ -17,9 +17,9 @@ def create_event(db: Database, data: EventCreate) -> EventResponse:
 
 
 def list_events(db: Database) -> list[EventResponse]:
-    """Return every stored event."""
-    return [to_event_response(event) for event in db.events.find()]
-
+    """Return the events that have not started yet."""
+    upcoming = {"starts_at": {"$gt": datetime.now(timezone.utc)}}
+    return [to_event_response(event) for event in db.events.find(upcoming)]
 
 
 def to_event_response(event: dict) -> EventResponse:
