@@ -1,6 +1,7 @@
 from datetime import timedelta
 import pytest
 from tests.helpers import make_event
+from bson import ObjectId
 
 
 def test_user_can_book_tickets(client, db, user_headers):
@@ -104,4 +105,17 @@ def test_booking_a_past_event_is_rejected(client, db, user_headers):
     assert response.status_code == 409
     assert response.json()["detail"] == "Event has already started"
     assert db.events.find_one({"_id": event_id})["seats_available"] == 10
-    assert db.bookings.count_documents({}) == 0       
+    assert db.bookings.count_documents({}) == 0     
+    
+    
+    
+def test_booking_a_missing_event_returns_404(client, db, user_headers):
+    missing_id = ObjectId()  # a valid id that no event has
+
+    response = client.post(
+        f"/api/events/{missing_id}/book", json={"tickets": 1}, headers=user_headers
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+    assert db.bookings.count_documents({}) == 0      
