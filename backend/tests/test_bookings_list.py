@@ -18,3 +18,37 @@ def test_user_sees_their_own_booking(client, db, user_headers):
     assert bookings[0]["tickets"] == 2
     assert bookings[0]["total_price"] == 1000.0
     assert bookings[0]["status"] == "confirmed"
+    
+    
+    
+    
+def test_user_does_not_see_other_users_bookings(client, db, user_headers):
+    me = client.get("/api/auth/me", headers=user_headers).json()
+    other = client.post(
+        "/api/auth/register",
+        json={"name": "Ravi", "email": "ravi@example.com", "password": "Secret123"},
+    ).json()
+    event_id = db.events.insert_one(make_event("EVT001", timedelta(days=10))).inserted_id
+    db.bookings.insert_one(make_booking(me["id"], event_id, tickets=1))
+    db.bookings.insert_one(make_booking(other["id"], event_id, tickets=3))
+
+    response = client.get("/api/bookings/me", headers=user_headers)
+
+    assert response.status_code == 200
+    bookings = response.json()
+    assert [booking["tickets"] for booking in bookings] == [1]
+    assert all(booking["user_id"] == me["id"] for booking in bookings)
+
+
+def test_user_with_no_bookings_gets_an_empty_list(client, user_headers):
+    response = client.get("/api/bookings/me", headers=user_headers)
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_listing_bookings_requires_a_login(client):
+    response = client.get("/api/bookings/me")
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Not authenticated"    
