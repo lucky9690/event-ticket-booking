@@ -38,8 +38,7 @@ def search_events(
     if venue:
         query["venue"] = _contains_text(venue)
     if category:
-        # The anchors ^ and $ make the whole value match, not just a part of it.
-        query["category"] = {"$regex": f"^{re.escape(category)}$", "$options": "i"}
+        query["category"] = _equals_text(category)
     return _find_events(db, query)
 
 
@@ -62,6 +61,12 @@ def _contains_text(text: str) -> dict:
     # re.escape makes the text match literally, so characters like "." or "("
     # typed by a user can't change the meaning of the search.
     return {"$regex": re.escape(text), "$options": "i"}
+
+
+def _equals_text(text: str) -> dict:
+    """Filter for 'is exactly this text', ignoring capital letters."""
+    # The anchors ^ and $ make the whole value match, not just a part of it.
+    return {"$regex": f"^{re.escape(text)}$", "$options": "i"}
 
 
 def _find_events(db: Database, query: dict) -> list[EventResponse]:
