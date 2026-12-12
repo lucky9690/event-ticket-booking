@@ -1,8 +1,10 @@
 import re
 from datetime import date, datetime, time, timedelta, timezone
+
 from bson import ObjectId
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.database import Database
+
 from app.database import insert_unique, to_object_id, unique_violation_as
 from app.errors import EventCodeAlreadyExistsError, EventNotFoundError
 from app.schemas import EventCreate, EventResponse
@@ -20,7 +22,7 @@ def create_event(db: Database, data: EventCreate) -> EventResponse:
 
 def update_event(db: Database, event_id: str, data: EventCreate) -> EventResponse:
     """Replace an event's details and return the updated event."""
-    object_id = _to_object_id(event_id, EventNotFoundError)
+    object_id = to_object_id(event_id, EventNotFoundError)
 
     if _code_is_taken(db, data.code, ignoring=object_id):
         raise EventCodeAlreadyExistsError()
@@ -44,7 +46,7 @@ def delete_event(db: Database, event_id: str) -> None:
     result = db.events.delete_one({"_id": to_object_id(event_id, EventNotFoundError)})
     if result.deleted_count == 0:
         raise EventNotFoundError()
-    
+
 
 def list_events(db: Database) -> list[EventResponse]:
     """Return the events that have not started yet, soonest first."""
@@ -100,9 +102,6 @@ def to_event_response(event: dict) -> EventResponse:
     )
 
 
-
-    
-    
 def _code_is_taken(
     db: Database, code: str, ignoring: ObjectId | None = None
 ) -> bool:
@@ -111,8 +110,7 @@ def _code_is_taken(
     if ignoring is not None:
         # An event never conflicts with its own code.
         query["_id"] = {"$ne": ignoring}
-    return db.events.find_one(query) is not None    
-    
+    return db.events.find_one(query) is not None
 
 
 def _contains_text(text: str) -> dict:

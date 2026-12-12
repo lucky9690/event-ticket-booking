@@ -24,3 +24,19 @@ def test_user_can_book_tickets(client, db, user_headers):
     assert body["booked_at"]
     assert db.events.find_one({"_id": event_id})["seats_available"] == 8
     assert db.bookings.count_documents({}) == 1
+    
+    
+    
+def test_booking_more_tickets_than_seats_is_rejected(client, db, user_headers):
+    event_id = db.events.insert_one(
+        make_event("EVT001", timedelta(days=10), seats_available=5)
+    ).inserted_id
+
+    response = client.post(
+        f"/api/events/{event_id}/book", json={"tickets": 6}, headers=user_headers
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Not enough seats available"
+    assert db.events.find_one({"_id": event_id})["seats_available"] == 5
+    assert db.bookings.count_documents({}) == 0
