@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from tests.helpers import make_booking, make_event
 
@@ -52,3 +52,21 @@ def test_listing_bookings_requires_a_login(client):
 
     assert response.status_code == 401
     assert response.json()["detail"] == "Not authenticated"    
+    
+    
+    
+    
+def test_bookings_are_listed_newest_first(client, db, user_headers):
+    me = client.get("/api/auth/me", headers=user_headers).json()
+    event_id = db.events.insert_one(make_event("EVT001", timedelta(days=10))).inserted_id
+    now = datetime.now(timezone.utc)
+    # Saved in a mixed-up order: oldest, newest, then the one in between.
+    for tickets, age in [(1, timedelta(days=3)), (2, timedelta(days=1)), (3, timedelta(days=2))]:
+        db.bookings.insert_one(
+            make_booking(me["id"], event_id, tickets=tickets, booked_at=now - age)
+        )
+
+    response = client.get("/api/bookings/me", headers=user_headers)
+
+    assert response.status_code == 200
+    assert [booking["tickets"] for booking in response.json()] == [2, 3, 1]    
