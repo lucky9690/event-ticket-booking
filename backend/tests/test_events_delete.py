@@ -11,3 +11,14 @@ def test_normal_user_cannot_delete_an_event(client, db, user_headers):
     assert response.status_code == 403
     assert response.json()["detail"] == "Admin access required"
     assert db.events.count_documents({"_id": event_id}) == 1
+    
+    
+def test_admin_can_delete_an_event(client, db, admin_headers):
+    event_id = db.events.insert_one(make_event("EVT001", timedelta(days=10))).inserted_id
+    other_id = db.events.insert_one(make_event("EVT002", timedelta(days=20))).inserted_id
+
+    response = client.delete(f"/api/events/{event_id}", headers=admin_headers)
+
+    assert response.status_code == 204
+    assert db.events.count_documents({"_id": event_id}) == 0
+    assert db.events.count_documents({"_id": other_id}) == 1    
