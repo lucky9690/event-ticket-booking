@@ -1,0 +1,25 @@
+from datetime import datetime, timedelta, timezone
+
+
+def make_event(code: str, starts_in: timedelta) -> dict:
+    """A stored event document that starts the given time from now."""
+    return {
+        "code": code,
+        "name": "Rock Night",
+        "venue": "City Arena",
+        "category": "concert",
+        "starts_at": datetime.now(timezone.utc) + starts_in,
+        "ticket_price": 499.0,
+        "seats_available": 100,
+    }
+
+
+def test_logged_in_user_sees_an_upcoming_event(client, db, user_headers):
+    db.events.insert_one(make_event("EVT001", timedelta(days=30)))
+
+    response = client.get("/api/events", headers=user_headers)
+
+    assert response.status_code == 200
+    events = response.json()
+    assert len(events) == 1
+    assert events[0]["code"] == "EVT001"
