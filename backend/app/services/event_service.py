@@ -13,19 +13,19 @@ from app.schemas import EventCreate, EventResponse
 
 def create_event(db: Database, data: EventCreate) -> EventResponse:
     """Save a new event and return it with its generated id."""
-    if db.events.find_one({"code": data.code}):
+    if _code_is_taken(db, data.code):
         raise EventCodeAlreadyExistsError()
 
     document = data.model_dump()
     insert_unique(db.events, document, EventCodeAlreadyExistsError)
     return to_event_response(document)
 
+
 def update_event(db: Database, event_id: str, data: EventCreate) -> EventResponse:
     """Replace an event's details and return the updated event."""
     object_id = _to_object_id(event_id)
 
-    # Another event with this code? The event being updated doesn't count.
-    if db.events.find_one({"code": data.code, "_id": {"$ne": object_id}}):
+    if _code_is_taken(db, data.code, ignoring=object_id):
         raise EventCodeAlreadyExistsError()
 
     updated = db.events.find_one_and_update(
@@ -99,6 +99,18 @@ def _to_object_id(event_id: str) -> ObjectId:
     except InvalidId as error:
         # No event can have an id like this.
         raise EventNotFoundError() from error
+    
+    
+def _code_is_taken(
+    db: Database, code: str, ignoring: ObjectId | None = None
+) -> bool:
+    """Quick friendly check. The unique index is the final guard."""
+    query: dict = {"code": code}
+    if ignoring is not None:
+        # An event never conflicts with its own code.
+        query["_id"] = {"$ne": ignoring}
+    return db.events.find_one(query) is not None    
+    
 
 
 def _contains_text(text: str) -> dict:
