@@ -35,7 +35,7 @@ def search_events(
     date_from: date | None = None,
     date_to: date | None = None,
 ) -> list[EventResponse]:
-    """Return events matching the search, soonest first."""
+    """Return upcoming events matching the search, soonest first."""
     query: dict = {}
     if name:
         query["name"] = _contains_text(name)
@@ -54,8 +54,10 @@ def search_events(
         _start_of_day(date_to + timedelta(days=1)) if date_to is not None else None,
         upper_inclusive=False,
     )
-    if starts:
-        query["starts_at"] = starts
+    # Search shows upcoming events only, like the list. This sits on the same
+    # field as the date range, and MongoDB requires every condition to hold.
+    starts["$gt"] = datetime.now(timezone.utc)
+    query["starts_at"] = starts
 
     return _find_events(db, query)
 
