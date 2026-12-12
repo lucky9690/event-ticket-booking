@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, status
 from pymongo.database import Database
 
 from app.database import get_db
-from app.dependencies import require_admin
+from app.dependencies import get_current_user, require_admin
 from app.schemas import EventCreate, EventResponse
 from app.services import event_service
 
@@ -18,3 +18,13 @@ router = APIRouter(prefix="/api", tags=["events"])
 def create_event(event: EventCreate, db: Database = Depends(get_db)):
     """Create an event. Admin only."""
     return event_service.create_event(db, event)
+
+
+@router.get(
+    "/events",
+    response_model=list[EventResponse],
+    dependencies=[Depends(get_current_user)],
+)
+def list_events(db: Database = Depends(get_db)):
+    """List events. Any logged-in user may call this."""
+    return event_service.list_events(db)

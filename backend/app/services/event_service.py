@@ -15,6 +15,13 @@ def create_event(db: Database, data: EventCreate) -> EventResponse:
     return to_event_response(document)
 
 
+
+def list_events(db: Database) -> list[EventResponse]:
+    """Return every stored event."""
+    return [to_event_response(event) for event in db.events.find()]
+
+
+
 def to_event_response(event: dict) -> EventResponse:
     """Turn a stored event document into the details we send out."""
     return EventResponse(
