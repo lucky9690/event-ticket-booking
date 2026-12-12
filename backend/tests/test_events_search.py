@@ -27,4 +27,18 @@ def test_search_treats_special_characters_literally(client, db, user_headers):
     )
 
     assert response.status_code == 200
-    assert [event["code"] for event in response.json()] == ["EVT002"]    
+    assert [event["code"] for event in response.json()] == ["EVT002"] 
+    
+
+def test_search_by_venue_matches_part_of_the_venue_ignoring_case(
+    client, db, user_headers
+):
+    db.events.insert_one(make_event("EVT001", timedelta(days=10), venue="City Arena"))
+    db.events.insert_one(make_event("EVT002", timedelta(days=20), venue="Lake Hall"))
+
+    response = client.get(
+        "/api/events/search", params={"venue": "arena"}, headers=user_headers
+    )
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == ["EVT001"]       
