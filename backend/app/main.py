@@ -4,7 +4,7 @@ from fastapi import FastAPI
 
 from app.database import ensure_indexes, get_db
 from app.error_handlers import register_error_handlers
-from app.routers import auth, events, health
+from app.routers import auth, bookings, events, health
 
 
 @asynccontextmanager
@@ -21,6 +21,7 @@ def create_app() -> FastAPI:
     application.include_router(health.router)
     application.include_router(auth.router)
     application.include_router(events.router)
+    application.include_router(bookings.router)
     return application
 
 

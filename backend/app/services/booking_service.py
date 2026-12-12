@@ -12,6 +12,8 @@ from app.errors import (
 from app.schemas import BookingResponse, UserResponse
 
 
+
+
 def book_tickets(
     db: Database, event_id: str, user: UserResponse, tickets: int
 ) -> BookingResponse:
@@ -41,6 +43,12 @@ def book_tickets(
     db.bookings.insert_one(booking)  # MongoDB adds the "_id" to this dict.
     return to_booking_response(booking)
 
+
+
+def list_user_bookings(db: Database, user: UserResponse) -> list[BookingResponse]:
+    """Return the bookings made by this user."""
+    cursor = db.bookings.find({"user_id": ObjectId(user.id)})
+    return [to_booking_response(booking) for booking in cursor]
 
 def to_booking_response(booking: dict) -> BookingResponse:
     """Turn a stored booking document into the details we send out."""
