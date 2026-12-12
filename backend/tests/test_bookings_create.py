@@ -1,5 +1,5 @@
 from datetime import timedelta
-
+import pytest
 from tests.helpers import make_event
 
 
@@ -40,3 +40,22 @@ def test_booking_more_tickets_than_seats_is_rejected(client, db, user_headers):
     assert response.json()["detail"] == "Not enough seats available"
     assert db.events.find_one({"_id": event_id})["seats_available"] == 5
     assert db.bookings.count_documents({}) == 0
+    
+    
+@pytest.mark.parametrize("bad_tickets", [0, -1, 1.5])
+def test_booking_an_invalid_ticket_count_is_rejected(
+    client, db, user_headers, bad_tickets
+):
+    event_id = db.events.insert_one(
+        make_event("EVT001", timedelta(days=10), seats_available=5)
+    ).inserted_id
+
+    response = client.post(
+        f"/api/events/{event_id}/book",
+        json={"tickets": bad_tickets},
+        headers=user_headers,
+    )
+
+    assert response.status_code == 422
+    assert db.events.find_one({"_id": event_id})["seats_available"] == 5
+    assert db.bookings.count_documents({}) == 0    
