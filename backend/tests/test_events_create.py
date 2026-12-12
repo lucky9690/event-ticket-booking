@@ -76,4 +76,12 @@ def test_duplicate_event_code_slipping_past_the_check_returns_409(
     assert db.events.count_documents({"code": event_payload["code"]}) == 1
     
     
-        
+def test_event_with_a_negative_price_is_rejected(
+    client, db, admin_headers, event_payload
+):
+    event_payload["ticket_price"] = -5
+
+    response = client.post("/api/events", json=event_payload, headers=admin_headers)
+
+    assert response.status_code == 422
+    assert db.events.count_documents({}) == 0        
