@@ -46,14 +46,7 @@ class EventCreate(BaseModel):
     seats_available: int
 
 
-class EventResponse(BaseModel):
-    """An event as we send it back, including its unique id."""
+class EventResponse(EventCreate):
+    """An event as we send it back: everything an admin sent, plus its unique id."""
 
     id: str
-    code: str
-    name: str
-    venue: str
-    category: str
-    starts_at: datetime
-    ticket_price: float
-    seats_available: int
