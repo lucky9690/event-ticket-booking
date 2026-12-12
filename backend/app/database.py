@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+
 from pymongo import ASCENDING, MongoClient
 from pymongo.collection import Collection
 from pymongo.database import Database
@@ -25,11 +27,18 @@ def ensure_indexes(db: Database) -> None:
     db.events.create_index([("code", ASCENDING)], unique=True)
 
 
+@contextmanager
+def unique_violation_as(error_class: type[Exception]):
+    """Inside this block, a write refused by a unique index raises the given error."""
+    try:
+        yield
+    except DuplicateKeyError as duplicate:
+        raise error_class() from duplicate
+
+
 def insert_unique(
     collection: Collection, document: dict, error_class: type[Exception]
 ) -> None:
     """Insert a document. If a unique index refuses it, raise the given error instead."""
-    try:
+    with unique_violation_as(error_class):
         collection.insert_one(document)  # MongoDB adds the "_id" to this dict.
-    except DuplicateKeyError as duplicate:
-        raise error_class() from duplicate

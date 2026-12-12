@@ -1,12 +1,11 @@
 import re
 from datetime import date, datetime, time, timedelta, timezone
-from pymongo.errors import DuplicateKeyError
 from bson import ObjectId
 from bson.errors import InvalidId
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.database import Database
 
-from app.database import insert_unique
+from app.database import insert_unique, unique_violation_as
 from app.errors import EventCodeAlreadyExistsError, EventNotFoundError
 from app.schemas import EventCreate, EventResponse
 
@@ -28,15 +27,14 @@ def update_event(db: Database, event_id: str, data: EventCreate) -> EventRespons
     if _code_is_taken(db, data.code, ignoring=object_id):
         raise EventCodeAlreadyExistsError()
 
-    try:
+    # If another request took this code after our quick check, the unique
+    # index refuses the write and we raise a clean business error.
+    with unique_violation_as(EventCodeAlreadyExistsError):
         updated = db.events.find_one_and_update(
             {"_id": object_id},
             {"$set": data.model_dump()},
             return_document=ReturnDocument.AFTER,
         )
-    except DuplicateKeyError as error:
-        # Another request took this code after our quick check.
-        raise EventCodeAlreadyExistsError() from error
 
     if updated is None:
         raise EventNotFoundError()

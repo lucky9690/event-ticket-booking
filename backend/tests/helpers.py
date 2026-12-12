@@ -1,4 +1,8 @@
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+from pymongo.collection import Collection
 
 
 def make_event(code: str, starts_in: timedelta, **overrides) -> dict:
@@ -16,3 +20,20 @@ def make_event(code: str, starts_in: timedelta, **overrides) -> dict:
         "seats_available": 100,
     }
     return {**event, **overrides}
+
+
+@contextmanager
+def event_code_check_blind():
+    """Simulate a race: inside this block, looking up an event finds nothing.
+
+    Only the events collection is affected, so logging in still works.
+    """
+    real_find_one = Collection.find_one
+
+    def find_one_blind_to_events(self, *args, **kwargs):
+        if self.name == "events":
+            return None
+        return real_find_one(self, *args, **kwargs)
+
+    with patch.object(Collection, "find_one", find_one_blind_to_events):
+        yield

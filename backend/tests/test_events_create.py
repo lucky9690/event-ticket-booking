@@ -1,12 +1,11 @@
 from datetime import datetime
-from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
-from pymongo.collection import Collection
 
 from app.database import ensure_indexes
 from app.main import app
-import pytest
+from tests.helpers import event_code_check_blind
 
 def test_normal_user_cannot_create_an_event(client, user_headers, event_payload):
     response = client.post("/api/events", json=event_payload, headers=user_headers)
@@ -51,6 +50,7 @@ def test_duplicate_event_code_is_rejected(client, db, admin_headers, event_paylo
     assert db.events.count_documents({"code": event_payload["code"]}) == 1    
     
 
+
 def test_duplicate_event_code_slipping_past_the_check_returns_409(
     client, db, admin_headers, event_payload
 ):
@@ -59,15 +59,7 @@ def test_duplicate_event_code_slipping_past_the_check_returns_409(
     # Return real HTTP responses instead of raising crashes inside the test.
     lenient_client = TestClient(app, raise_server_exceptions=False)
 
-    real_find_one = Collection.find_one
-
-    def find_one_blind_to_events(self, *args, **kwargs):
-        """Simulate the race: the event code check finds nothing."""
-        if self.name == "events":
-            return None
-        return real_find_one(self, *args, **kwargs)
-
-    with patch.object(Collection, "find_one", find_one_blind_to_events):
+    with event_code_check_blind():
         response = lenient_client.post(
             "/api/events", json=event_payload, headers=admin_headers
         )
@@ -75,7 +67,8 @@ def test_duplicate_event_code_slipping_past_the_check_returns_409(
     assert response.status_code == 409
     assert response.json()["detail"] == "Event code already exists"
     assert db.events.count_documents({"code": event_payload["code"]}) == 1
-    
+
+
     
 @pytest.mark.parametrize(
     "field, bad_value",
