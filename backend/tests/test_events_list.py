@@ -52,3 +52,14 @@ def test_listed_event_dates_carry_a_timezone(client, db, user_headers):
     assert shown.tzinfo is not None
     assert abs(shown - event["starts_at"]) < timedelta(seconds=1)
          
+         
+def test_upcoming_events_are_listed_soonest_first(client, db, user_headers):
+    db.events.insert_one(make_event("LATER1", timedelta(days=60)))
+    db.events.insert_one(make_event("SOON01", timedelta(days=10)))
+    db.events.insert_one(make_event("MID001", timedelta(days=30)))
+
+    response = client.get("/api/events", headers=user_headers)
+
+    assert response.status_code == 200
+    codes = [event["code"] for event in response.json()]
+    assert codes == ["SOON01", "MID001", "LATER1"]         
