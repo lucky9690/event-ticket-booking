@@ -20,3 +20,13 @@ def test_me_returns_the_logged_in_user(client, registered_user, credentials):
     assert "id" in body
     assert "password" not in body
     assert "password_hash" not in body
+    
+
+
+def test_me_rejects_a_garbage_token(client):
+    response = client.get(
+        "/api/auth/me", headers={"Authorization": "Bearer not-a-real-token"}
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Not authenticated"
