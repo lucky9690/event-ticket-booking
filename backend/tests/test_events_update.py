@@ -55,3 +55,13 @@ def test_updating_a_missing_event_returns_404(client, admin_headers, event_paylo
     assert response.status_code == 404
     assert response.json()["detail"] == "Event not found"
     
+    
+def test_updating_with_a_malformed_id_returns_404(
+    client, admin_headers, event_payload
+):
+    response = client.put(
+        "/api/events/abc", json=event_payload, headers=admin_headers
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"    
