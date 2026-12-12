@@ -8,3 +8,9 @@ class EmailAlreadyRegisteredError(DomainError):
     """Raised when someone registers with an email that already has an account."""
 
     message = "Email already registered"
+
+
+class InvalidCredentialsError(DomainError):
+    """Raised when the email or password given at login is wrong."""
+
+    message = "Invalid email or password"

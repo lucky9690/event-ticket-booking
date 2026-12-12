@@ -11,6 +11,11 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
+def verify_password(password: str, password_hash: str) -> bool:
+    """Check a plain password against a stored bcrypt hash."""
+    return bcrypt.checkpw(password.encode(), password_hash.encode())
+
+
 def create_access_token(user_id: str) -> str:
     """Create a signed JWT that identifies the user and expires after a while."""
     expires_at = datetime.now(timezone.utc) + timedelta(
