@@ -6,6 +6,7 @@ from pymongo.collection import Collection
 
 from app.database import ensure_indexes
 from app.main import app
+import pytest
 
 def test_normal_user_cannot_create_an_event(client, user_headers, event_payload):
     response = client.post("/api/events", json=event_payload, headers=user_headers)
@@ -76,23 +77,19 @@ def test_duplicate_event_code_slipping_past_the_check_returns_409(
     assert db.events.count_documents({"code": event_payload["code"]}) == 1
     
     
-def test_event_with_a_negative_price_is_rejected(
-    client, db, admin_headers, event_payload
+@pytest.mark.parametrize(
+    "field, bad_value",
+    [
+        ("ticket_price", -5),
+        ("seats_available", -1),
+    ],
+)
+def test_event_with_invalid_numbers_is_rejected(
+    client, db, admin_headers, event_payload, field, bad_value
 ):
-    event_payload["ticket_price"] = -5
+    event_payload[field] = bad_value
 
     response = client.post("/api/events", json=event_payload, headers=admin_headers)
 
     assert response.status_code == 422
-    assert db.events.count_documents({}) == 0     
-    
-   
-def test_event_with_negative_seats_is_rejected(
-    client, db, admin_headers, event_payload
-):
-    event_payload["seats_available"] = -1
-
-    response = client.post("/api/events", json=event_payload, headers=admin_headers)
-
-    assert response.status_code == 422
-    assert db.events.count_documents({}) == 0       
+    assert db.events.count_documents({}) == 0
