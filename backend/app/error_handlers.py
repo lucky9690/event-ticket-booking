@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 
 from app.errors import (
     AdminRequiredError,
+    BookingNotFoundError,
     DomainError,
     EmailAlreadyRegisteredError,
     EventAlreadyStartedError,
@@ -20,6 +21,7 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     NotEnoughSeatsError: status.HTTP_409_CONFLICT,
     EventAlreadyStartedError: status.HTTP_409_CONFLICT,
     EventNotFoundError: status.HTTP_404_NOT_FOUND,
+    BookingNotFoundError: status.HTTP_404_NOT_FOUND,
     InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
     NotAuthenticatedError: status.HTTP_401_UNAUTHORIZED,
     AdminRequiredError: status.HTTP_403_FORBIDDEN,

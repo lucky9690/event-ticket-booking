@@ -5,10 +5,12 @@ from pymongo.database import Database
 from pymongo import DESCENDING, ReturnDocument
 from app.database import to_object_id
 from app.errors import (
+    BookingNotFoundError,
     EventAlreadyStartedError,
     EventNotFoundError,
     NotEnoughSeatsError,
 )
+
 from app.schemas import BookingResponse, UserResponse
 
 
@@ -64,6 +66,9 @@ def cancel_booking(
         {"$set": {"status": "cancelled"}},
         return_document=ReturnDocument.AFTER,
     )
+    if cancelled is None:
+        raise BookingNotFoundError()
+
     db.events.update_one(
         {"_id": cancelled["event_id"]},
         {"$inc": {"seats_available": cancelled["tickets"]}},

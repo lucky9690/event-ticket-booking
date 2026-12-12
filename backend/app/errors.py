@@ -51,3 +51,14 @@ class EventAlreadyStartedError(DomainError):
     """Raised when someone tries to book an event whose start time has passed."""
 
     message = "Event has already started"    
+    
+    
+    
+    
+class BookingNotFoundError(DomainError):
+    """Raised when a booking is not found for the user who asked for it."""
+
+    message = "Booking not found"
+    
+    
+    
