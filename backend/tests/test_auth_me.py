@@ -65,3 +65,19 @@ def test_me_rejects_expired_or_forged_tokens(client, secret, expires_in):
 
     assert response.status_code == 401
     assert response.json()["detail"] == "Not authenticated"
+    
+
+def test_me_rejects_token_of_a_deleted_user(
+    client, db, registered_user, credentials
+):
+    token = client.post("/api/auth/login", json=credentials).json()["access_token"]
+    db.users.delete_many({})
+
+    response = client.get(
+        "/api/auth/me", headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Not authenticated"
+    
+        
