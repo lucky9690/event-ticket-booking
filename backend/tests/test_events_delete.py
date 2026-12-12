@@ -31,4 +31,12 @@ def test_deleting_a_missing_event_returns_404(client, admin_headers):
     response = client.delete(f"/api/events/{missing_id}", headers=admin_headers)
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Event not found"    
+    assert response.json()["detail"] == "Event not found"   
+    
+    
+
+def test_deleting_with_a_malformed_id_returns_404(client, admin_headers):
+    response = client.delete("/api/events/abc", headers=admin_headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found" 
