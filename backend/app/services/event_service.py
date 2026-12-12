@@ -20,11 +20,16 @@ def create_event(db: Database, data: EventCreate) -> EventResponse:
     insert_unique(db.events, document, EventCodeAlreadyExistsError)
     return to_event_response(document)
 
-
 def update_event(db: Database, event_id: str, data: EventCreate) -> EventResponse:
     """Replace an event's details and return the updated event."""
+    object_id = _to_object_id(event_id)
+
+    # Another event with this code? The event being updated doesn't count.
+    if db.events.find_one({"code": data.code, "_id": {"$ne": object_id}}):
+        raise EventCodeAlreadyExistsError()
+
     updated = db.events.find_one_and_update(
-        {"_id": _to_object_id(event_id)},
+        {"_id": object_id},
         {"$set": data.model_dump()},
         return_document=ReturnDocument.AFTER,
     )
