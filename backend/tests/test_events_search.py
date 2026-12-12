@@ -159,4 +159,60 @@ def test_search_by_date_range_returns_only_events_inside_it(
     )
 
     assert response.status_code == 200
-    assert [event["code"] for event in response.json()] == ["EVT002"]    
+    assert [event["code"] for event in response.json()] == ["EVT002"] 
+    
+    
+    
+    
+def at(days: int, hour: int, minute: int = 0) -> datetime:
+    """A moment on the day that is `days` from today, in UTC."""
+    day = datetime.now(timezone.utc) + timedelta(days=days)
+    return day.replace(hour=hour, minute=minute, second=0, microsecond=0)
+
+
+def test_date_range_includes_the_first_and_last_day_entirely(
+    client, db, user_headers
+):
+    starts = {
+        "BEFORE": at(9, 23, 59),  # last minute of the day before the range
+        "FIRST": at(10, 0, 0),  # very start of the first day
+        "LAST": at(12, 23, 59),  # last minute of the last day
+        "AFTER": at(13, 0, 0),  # very start of the day after the range
+    }
+    for code, starts_at in starts.items():
+        db.events.insert_one(make_event(code, timedelta(0), starts_at=starts_at))
+
+    response = client.get(
+        "/api/events/search",
+        params={
+            "date_from": at(10, 12).date().isoformat(),
+            "date_to": at(12, 12).date().isoformat(),
+        },
+        headers=user_headers,
+    )
+
+    assert [event["code"] for event in response.json()] == ["FIRST", "LAST"]
+
+
+@pytest.mark.parametrize(
+    "param, day_offset, expected_codes",
+    [
+        ("date_from", 11, ["EVT002", "EVT003"]),
+        ("date_to", 17, ["EVT001", "EVT002"]),
+    ],
+)
+def test_date_search_works_with_only_one_bound(
+    client, db, user_headers, param, day_offset, expected_codes
+):
+    for code, days in [("EVT001", 10), ("EVT002", 15), ("EVT003", 20)]:
+        db.events.insert_one(
+            make_event(code, timedelta(0), starts_at=at(days, 12))
+        )
+
+    response = client.get(
+        "/api/events/search",
+        params={param: at(day_offset, 12).date().isoformat()},
+        headers=user_headers,
+    )
+
+    assert [event["code"] for event in response.json()] == expected_codes   
