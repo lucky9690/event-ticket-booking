@@ -38,7 +38,8 @@ def list_events(db: Database = Depends(get_db)):
 def search_events(
     name: str | None = None,
     venue: str | None = None,
+    category: str | None = None,
     db: Database = Depends(get_db),
 ):
     """Search events. Any logged-in user may call this."""
-    return event_service.search_events(db, name, venue)
+    return event_service.search_events(db, name, venue, category)

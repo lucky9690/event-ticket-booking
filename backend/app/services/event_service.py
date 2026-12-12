@@ -26,7 +26,10 @@ def list_events(db: Database) -> list[EventResponse]:
 
 
 def search_events(
-    db: Database, name: str | None = None, venue: str | None = None
+    db: Database,
+    name: str | None = None,
+    venue: str | None = None,
+    category: str | None = None,
 ) -> list[EventResponse]:
     """Return events matching the search, soonest first."""
     query: dict = {}
@@ -34,6 +37,9 @@ def search_events(
         query["name"] = _contains_text(name)
     if venue:
         query["venue"] = _contains_text(venue)
+    if category:
+        # The anchors ^ and $ make the whole value match, not just a part of it.
+        query["category"] = {"$regex": f"^{re.escape(category)}$", "$options": "i"}
     return _find_events(db, query)
 
 
