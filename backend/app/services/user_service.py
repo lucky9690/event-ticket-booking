@@ -18,7 +18,7 @@ def register_user(db: Database, data: UserCreate) -> UserResponse:
 def login_user(db: Database, data: LoginRequest) -> TokenResponse:
     """Log a user in and return an access token."""
     user = _find_user_by_email(db, data.email)
-    if not verify_password(data.password, user["password_hash"]):
+    if user is None or not verify_password(data.password, user["password_hash"]):
         raise InvalidCredentialsError()
     return TokenResponse(access_token=create_access_token(str(user["_id"])))
 
