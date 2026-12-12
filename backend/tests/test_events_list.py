@@ -1,17 +1,6 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
-
-def make_event(code: str, starts_in: timedelta) -> dict:
-    """A stored event document that starts the given time from now."""
-    return {
-        "code": code,
-        "name": "Rock Night",
-        "venue": "City Arena",
-        "category": "concert",
-        "starts_at": datetime.now(timezone.utc) + starts_in,
-        "ticket_price": 499.0,
-        "seats_available": 100,
-    }
+from tests.helpers import make_event
 
 
 def test_logged_in_user_sees_an_upcoming_event(client, db, user_headers):
