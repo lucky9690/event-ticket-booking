@@ -1,7 +1,7 @@
 import re
 from datetime import date, datetime, time, timedelta, timezone
-
-from pymongo import ASCENDING
+from bson import ObjectId
+from pymongo import ASCENDING, ReturnDocument
 from pymongo.database import Database
 
 from app.database import insert_unique
@@ -17,6 +17,16 @@ def create_event(db: Database, data: EventCreate) -> EventResponse:
     document = data.model_dump()
     insert_unique(db.events, document, EventCodeAlreadyExistsError)
     return to_event_response(document)
+
+
+def update_event(db: Database, event_id: str, data: EventCreate) -> EventResponse:
+    """Replace an event's details and return the updated event."""
+    updated = db.events.find_one_and_update(
+        {"_id": ObjectId(event_id)},
+        {"$set": data.model_dump()},
+        return_document=ReturnDocument.AFTER,
+    )
+    return to_event_response(updated)
 
 
 def list_events(db: Database) -> list[EventResponse]:

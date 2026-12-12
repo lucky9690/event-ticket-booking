@@ -60,8 +60,11 @@ def search_events(
     
 @router.put(
     "/events/{event_id}",
+    response_model=EventResponse,
     dependencies=[Depends(require_admin)],
 )
-def update_event(event_id: str, event: EventCreate):
-    """Update an event. Admin only. Saving the changes is not built yet."""
-    return {}    
+def update_event(
+    event_id: str, event: EventCreate, db: Database = Depends(get_db)
+):
+    """Update an event. Admin only."""
+    return event_service.update_event(db, event_id, event)
