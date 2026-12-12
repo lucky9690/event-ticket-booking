@@ -2,6 +2,7 @@ from datetime import timedelta
 import pytest
 from tests.helpers import make_event
 from bson import ObjectId
+from tests.helpers import event_read_shows_seats, make_event
 
 
 def test_user_can_book_tickets(client, db, user_headers):
@@ -131,3 +132,24 @@ def test_booking_with_a_malformed_event_id_returns_404(client, db, user_headers)
     assert response.status_code == 404
     assert response.json()["detail"] == "Event not found"
     assert db.bookings.count_documents({}) == 0       
+    
+    
+    
+    
+    
+def test_booking_the_last_seat_twice_does_not_oversell(client, db, user_headers):
+    # The database has no seats left, but this request still reads an old copy
+    # that shows 1 seat, as if another booking had just taken the last one.
+    event_id = db.events.insert_one(
+        make_event("EVT001", timedelta(days=10), seats_available=0)
+    ).inserted_id
+
+    with event_read_shows_seats(1):
+        response = client.post(
+            f"/api/events/{event_id}/book", json={"tickets": 1}, headers=user_headers
+        )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Not enough seats available"
+    assert db.events.find_one({"_id": event_id})["seats_available"] == 0
+    assert db.bookings.count_documents({}) == 0    

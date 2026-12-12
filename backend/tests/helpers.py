@@ -37,3 +37,22 @@ def event_code_check_blind():
 
     with patch.object(Collection, "find_one", find_one_blind_to_events):
         yield
+        
+        
+        
+@contextmanager
+def event_read_shows_seats(seats: int):
+    """Simulate a race: inside this block, reading an event shows an old seat count.
+
+    Only the events collection is affected, so logging in still works.
+    """
+    real_find_one = Collection.find_one
+
+    def stale_find_one(self, *args, **kwargs):
+        document = real_find_one(self, *args, **kwargs)
+        if self.name == "events" and document is not None:
+            document = {**document, "seats_available": seats}
+        return document
+
+    with patch.object(Collection, "find_one", stale_find_one):
+        yield        
