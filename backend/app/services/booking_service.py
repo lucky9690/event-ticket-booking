@@ -1,15 +1,15 @@
 from datetime import datetime, timezone
-from app.errors import EventAlreadyStartedError, NotEnoughSeatsError
+
 from bson import ObjectId
 from pymongo.database import Database
+
 from app.database import to_object_id
-from app.schemas import BookingResponse, UserResponse
 from app.errors import (
     EventAlreadyStartedError,
     EventNotFoundError,
     NotEnoughSeatsError,
 )
-
+from app.schemas import BookingResponse, UserResponse
 
 
 def book_tickets(
@@ -27,14 +27,7 @@ def book_tickets(
     if tickets > event["seats_available"]:
         raise NotEnoughSeatsError()
 
-    # The real guard. The seats are only subtracted if enough are still there,
-    # and MongoDB does the check and the subtraction as one step.
-    reserved = db.events.update_one(
-        {"_id": event["_id"], "seats_available": {"$gte": tickets}},
-        {"$inc": {"seats_available": -tickets}},
-    )
-    if reserved.matched_count == 0:
-        raise NotEnoughSeatsError()
+    _reserve_seats(db, event["_id"], tickets)
 
     booking = {
         "user_id": ObjectId(user.id),
@@ -49,7 +42,6 @@ def book_tickets(
     return to_booking_response(booking)
 
 
-
 def to_booking_response(booking: dict) -> BookingResponse:
     """Turn a stored booking document into the details we send out."""
     return BookingResponse(
@@ -61,3 +53,15 @@ def to_booking_response(booking: dict) -> BookingResponse:
         status=booking["status"],
         booked_at=booking["booked_at"],
     )
+
+
+def _reserve_seats(db: Database, event_id: ObjectId, tickets: int) -> None:
+    """Take the seats, or raise if they ran out. This is the real guard."""
+    # The seats are only subtracted if enough are still there, and MongoDB
+    # does the check and the subtraction as one step.
+    reserved = db.events.update_one(
+        {"_id": event_id, "seats_available": {"$gte": tickets}},
+        {"$inc": {"seats_available": -tickets}},
+    )
+    if reserved.matched_count == 0:
+        raise NotEnoughSeatsError()
