@@ -73,4 +73,7 @@ def test_duplicate_event_code_slipping_past_the_check_returns_409(
 
     assert response.status_code == 409
     assert response.json()["detail"] == "Event code already exists"
-    assert db.events.count_documents({"code": event_payload["code"]}) == 1    
+    assert db.events.count_documents({"code": event_payload["code"]}) == 1
+    
+    
+        

@@ -1,4 +1,5 @@
 from pymongo.database import Database
+from pymongo.errors import DuplicateKeyError
 
 from app.errors import EventCodeAlreadyExistsError
 from app.schemas import EventCreate, EventResponse
@@ -10,7 +11,11 @@ def create_event(db: Database, data: EventCreate) -> EventResponse:
         raise EventCodeAlreadyExistsError()
 
     document = data.model_dump()
-    db.events.insert_one(document)  # MongoDB adds the "_id" to this dict.
+    try:
+        db.events.insert_one(document)  # MongoDB adds the "_id" to this dict.
+    except DuplicateKeyError as error:
+        # Another request saved the same code after our quick check.
+        raise EventCodeAlreadyExistsError() from error
     return to_event_response(document)
 
 
