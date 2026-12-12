@@ -56,4 +56,17 @@ def test_search_by_category_matches_the_whole_category_ignoring_case(
     )
 
     assert response.status_code == 200
-    assert [event["code"] for event in response.json()] == ["EVT001"]     
+    assert [event["code"] for event in response.json()] == ["EVT001"] 
+    
+    
+def test_search_by_category_does_not_match_part_of_a_category(
+    client, db, user_headers
+):
+    db.events.insert_one(make_event("EVT001", timedelta(days=10), category="concert"))
+
+    response = client.get(
+        "/api/events/search", params={"category": "con"}, headers=user_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []        
