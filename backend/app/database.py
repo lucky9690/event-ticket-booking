@@ -14,3 +14,4 @@ def get_db() -> Database:
 def ensure_indexes(db: Database) -> None:
     """Create the rules the database must enforce itself. Safe to run many times."""
     db.users.create_index([("email", ASCENDING)], unique=True)
+    db.events.create_index([("code", ASCENDING)], unique=True)
