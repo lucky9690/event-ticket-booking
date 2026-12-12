@@ -21,8 +21,7 @@ def create_event(db: Database, data: EventCreate) -> EventResponse:
 
 def list_events(db: Database) -> list[EventResponse]:
     """Return the events that have not started yet, soonest first."""
-    upcoming = {"starts_at": {"$gt": datetime.now(timezone.utc)}}
-    return _find_events(db, upcoming)
+    return _find_upcoming_events(db, {})
 
 
 def search_events(
@@ -54,12 +53,10 @@ def search_events(
         _start_of_day(date_to + timedelta(days=1)) if date_to is not None else None,
         upper_inclusive=False,
     )
-    # Search shows upcoming events only, like the list. This sits on the same
-    # field as the date range, and MongoDB requires every condition to hold.
-    starts["$gt"] = datetime.now(timezone.utc)
-    query["starts_at"] = starts
+    if starts:
+        query["starts_at"] = starts
 
-    return _find_events(db, query)
+    return _find_upcoming_events(db, query)
 
 
 def to_event_response(event: dict) -> EventResponse:
@@ -104,7 +101,12 @@ def _start_of_day(day: date) -> datetime:
     return datetime.combine(day, time.min, tzinfo=timezone.utc)
 
 
-def _find_events(db: Database, query: dict) -> list[EventResponse]:
-    """Run a query on events and return the matches, soonest first."""
-    cursor = db.events.find(query).sort("starts_at", ASCENDING)
+def _find_upcoming_events(db: Database, query: dict) -> list[EventResponse]:
+    """Run a query, keep only events that have not started, soonest first."""
+    # This sits on the same field as any date range in the query, and
+    # MongoDB requires every condition on a field to hold.
+    starts = {**query.get("starts_at", {}), "$gt": datetime.now(timezone.utc)}
+    cursor = db.events.find({**query, "starts_at": starts}).sort(
+        "starts_at", ASCENDING
+    )
     return [to_event_response(event) for event in cursor]
