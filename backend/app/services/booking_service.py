@@ -27,6 +27,15 @@ def book_tickets(
     if tickets > event["seats_available"]:
         raise NotEnoughSeatsError()
 
+    # The real guard. The seats are only subtracted if enough are still there,
+    # and MongoDB does the check and the subtraction as one step.
+    reserved = db.events.update_one(
+        {"_id": event["_id"], "seats_available": {"$gte": tickets}},
+        {"$inc": {"seats_available": -tickets}},
+    )
+    if reserved.matched_count == 0:
+        raise NotEnoughSeatsError()
+
     booking = {
         "user_id": ObjectId(user.id),
         "event_id": event["_id"],
@@ -36,9 +45,6 @@ def book_tickets(
         "status": "confirmed",
         "booked_at": now,
     }
-    db.events.update_one(
-        {"_id": event["_id"]}, {"$inc": {"seats_available": -tickets}}
-    )
     db.bookings.insert_one(booking)  # MongoDB adds the "_id" to this dict.
     return to_booking_response(booking)
 
