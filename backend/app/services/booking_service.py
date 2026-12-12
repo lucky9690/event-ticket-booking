@@ -4,6 +4,11 @@ from bson import ObjectId
 from pymongo.database import Database
 
 from app.schemas import BookingResponse, UserResponse
+from app.errors import (
+    EventAlreadyStartedError,
+    EventNotFoundError,
+    NotEnoughSeatsError,
+)
 
 
 
@@ -12,6 +17,9 @@ def book_tickets(
 ) -> BookingResponse:
     """Book tickets for a user, use up the seats and return the booking."""
     event = db.events.find_one({"_id": ObjectId(event_id)})
+    if event is None:
+        raise EventNotFoundError()
+
     now = datetime.now(timezone.utc)
 
     if event["starts_at"] <= now:
@@ -33,6 +41,8 @@ def book_tickets(
     )
     db.bookings.insert_one(booking)  # MongoDB adds the "_id" to this dict.
     return to_booking_response(booking)
+
+
 
 
 def to_booking_response(booking: dict) -> BookingResponse:
