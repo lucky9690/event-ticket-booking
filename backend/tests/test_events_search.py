@@ -15,3 +15,16 @@ def test_search_by_name_matches_part_of_the_name_ignoring_case(
 
     assert response.status_code == 200
     assert [event["code"] for event in response.json()] == ["EVT001"]
+    
+    
+    
+def test_search_treats_special_characters_literally(client, db, user_headers):
+    db.events.insert_one(make_event("EVT001", timedelta(days=10), name="Rock Night"))
+    db.events.insert_one(make_event("EVT002", timedelta(days=20), name="Dr. Who Live"))
+
+    response = client.get(
+        "/api/events/search", params={"name": "."}, headers=user_headers
+    )
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == ["EVT002"]    
