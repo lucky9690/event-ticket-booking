@@ -216,3 +216,17 @@ def test_date_search_works_with_only_one_bound(
     )
 
     assert [event["code"] for event in response.json()] == expected_codes   
+    
+    
+
+def test_search_does_not_return_past_events(client, db, user_headers):
+    db.events.insert_one(make_event("PAST01", timedelta(days=-1)))
+    db.events.insert_one(make_event("NEXT01", timedelta(days=30)))
+
+    response = client.get(
+        "/api/events/search", params={"name": "rock"}, headers=user_headers
+    )
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == ["NEXT01"]
+    
