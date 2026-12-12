@@ -1,6 +1,6 @@
 import re
 from datetime import date, datetime, time, timedelta, timezone
-
+from pymongo.errors import DuplicateKeyError
 from bson import ObjectId
 from bson.errors import InvalidId
 from pymongo import ASCENDING, ReturnDocument
@@ -28,11 +28,16 @@ def update_event(db: Database, event_id: str, data: EventCreate) -> EventRespons
     if _code_is_taken(db, data.code, ignoring=object_id):
         raise EventCodeAlreadyExistsError()
 
-    updated = db.events.find_one_and_update(
-        {"_id": object_id},
-        {"$set": data.model_dump()},
-        return_document=ReturnDocument.AFTER,
-    )
+    try:
+        updated = db.events.find_one_and_update(
+            {"_id": object_id},
+            {"$set": data.model_dump()},
+            return_document=ReturnDocument.AFTER,
+        )
+    except DuplicateKeyError as error:
+        # Another request took this code after our quick check.
+        raise EventCodeAlreadyExistsError() from error
+
     if updated is None:
         raise EventNotFoundError()
     return to_event_response(updated)
