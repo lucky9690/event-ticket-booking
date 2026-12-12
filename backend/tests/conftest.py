@@ -26,3 +26,18 @@ def client(db):
     app.dependency_overrides[get_db] = lambda: db
     yield TestClient(app)
     app.dependency_overrides.clear()
+    
+    
+@pytest.fixture
+def credentials():
+    """Email and password of a user that registers in the tests."""
+    return {"email": "asha@example.com", "password": "Secret123"}
+
+
+@pytest.fixture
+def registered_user(client, credentials):
+    """Create a user through the real API so login has someone to find."""
+    response = client.post(
+        "/api/auth/register", json={"name": "Asha", **credentials}
+    )
+    assert response.status_code == 201
