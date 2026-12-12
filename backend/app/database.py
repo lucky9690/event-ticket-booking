@@ -5,7 +5,13 @@ from pymongo.errors import DuplicateKeyError
 
 from app.config import settings
 
-client = MongoClient(settings.mongodb_url)
+
+def create_mongo_client() -> MongoClient:
+    """Build the MongoDB client. tz_aware makes dates come back labelled as UTC."""
+    return MongoClient(settings.mongodb_url, tz_aware=True)
+
+
+client = create_mongo_client()
 
 
 def get_db() -> Database:
