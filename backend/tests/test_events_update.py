@@ -14,3 +14,32 @@ def test_normal_user_cannot_update_an_event(
 
     assert response.status_code == 403
     assert response.json()["detail"] == "Admin access required"
+    
+    
+def test_admin_can_update_an_event(client, db, admin_headers, event_payload):
+    event_id = db.events.insert_one(make_event("EVT001", timedelta(days=10))).inserted_id
+    changes = {
+        **event_payload,
+        "name": "Jazz Night",
+        "venue": "Lake Hall",
+        "ticket_price": 650.0,
+        "seats_available": 80,
+    }
+
+    response = client.put(
+        f"/api/events/{event_id}", json=changes, headers=admin_headers
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == str(event_id)
+    assert body["name"] == "Jazz Night"
+    assert body["venue"] == "Lake Hall"
+    assert body["ticket_price"] == 650.0
+    assert body["seats_available"] == 80
+
+    stored = db.events.find_one({"_id": event_id})
+    assert stored["name"] == "Jazz Night"
+    assert stored["venue"] == "Lake Hall"
+    assert stored["ticket_price"] == 650.0
+    assert stored["seats_available"] == 80    
