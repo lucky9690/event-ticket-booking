@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from bson import ObjectId
 from pymongo.database import Database
-
+from pymongo import DESCENDING
 from app.database import to_object_id
 from app.errors import (
     EventAlreadyStartedError,
@@ -46,9 +46,14 @@ def book_tickets(
 
 
 def list_user_bookings(db: Database, user: UserResponse) -> list[BookingResponse]:
-    """Return the bookings made by this user."""
-    cursor = db.bookings.find({"user_id": ObjectId(user.id)})
+    """Return the bookings made by this user, most recent first."""
+    cursor = db.bookings.find({"user_id": ObjectId(user.id)}).sort(
+        "booked_at", DESCENDING
+    )
     return [to_booking_response(booking) for booking in cursor]
+
+
+
 
 def to_booking_response(booking: dict) -> BookingResponse:
     """Turn a stored booking document into the details we send out."""
