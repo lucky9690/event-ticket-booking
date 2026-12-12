@@ -31,3 +31,9 @@ class EventCodeAlreadyExistsError(DomainError):
     """Raised when an event is saved with a code that another event already uses."""
 
     message = "Event code already exists"    
+    
+    
+class EventNotFoundError(DomainError):
+    """Raised when an event is asked for by an id that no event has."""
+
+    message = "Event not found"    

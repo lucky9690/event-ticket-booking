@@ -6,6 +6,7 @@ from app.errors import (
     DomainError,
     EmailAlreadyRegisteredError,
     EventCodeAlreadyExistsError,
+    EventNotFoundError,
     InvalidCredentialsError,
     NotAuthenticatedError,
 )
@@ -14,6 +15,7 @@ from app.errors import (
 STATUS_BY_ERROR: dict[type[DomainError], int] = {
     EmailAlreadyRegisteredError: status.HTTP_409_CONFLICT,
     EventCodeAlreadyExistsError: status.HTTP_409_CONFLICT,
+    EventNotFoundError: status.HTTP_404_NOT_FOUND,
     InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
     NotAuthenticatedError: status.HTTP_401_UNAUTHORIZED,
     AdminRequiredError: status.HTTP_403_FORBIDDEN,

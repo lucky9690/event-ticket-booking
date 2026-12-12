@@ -3,9 +3,8 @@ from datetime import date, datetime, time, timedelta, timezone
 from bson import ObjectId
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.database import Database
-
+from app.errors import EventCodeAlreadyExistsError, EventNotFoundError
 from app.database import insert_unique
-from app.errors import EventCodeAlreadyExistsError
 from app.schemas import EventCreate, EventResponse
 
 
@@ -18,7 +17,6 @@ def create_event(db: Database, data: EventCreate) -> EventResponse:
     insert_unique(db.events, document, EventCodeAlreadyExistsError)
     return to_event_response(document)
 
-
 def update_event(db: Database, event_id: str, data: EventCreate) -> EventResponse:
     """Replace an event's details and return the updated event."""
     updated = db.events.find_one_and_update(
@@ -26,6 +24,8 @@ def update_event(db: Database, event_id: str, data: EventCreate) -> EventRespons
         {"$set": data.model_dump()},
         return_document=ReturnDocument.AFTER,
     )
+    if updated is None:
+        raise EventNotFoundError()
     return to_event_response(updated)
 
 
