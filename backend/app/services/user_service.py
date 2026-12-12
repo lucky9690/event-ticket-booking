@@ -8,7 +8,7 @@ from app.security import create_access_token, hash_password, verify_password
 
 def register_user(db: Database, data: UserCreate) -> UserResponse:
     """Create a new user account and return their public details."""
-    if _email_exists(db, data.email):
+    if _find_user_by_email(db, data.email):
         raise EmailAlreadyRegisteredError()
 
     user_id = _insert_user(db, data)
@@ -17,15 +17,15 @@ def register_user(db: Database, data: UserCreate) -> UserResponse:
 
 def login_user(db: Database, data: LoginRequest) -> TokenResponse:
     """Log a user in and return an access token."""
-    user = db.users.find_one({"email": data.email})
+    user = _find_user_by_email(db, data.email)
     if not verify_password(data.password, user["password_hash"]):
         raise InvalidCredentialsError()
     return TokenResponse(access_token=create_access_token(str(user["_id"])))
 
 
-def _email_exists(db: Database, email: str) -> bool:
-    """Quick friendly check. The unique index is the final guard."""
-    return db.users.find_one({"email": email}) is not None
+def _find_user_by_email(db: Database, email: str) -> dict | None:
+    """Return the stored user with this email, or None if there is no such user."""
+    return db.users.find_one({"email": email})
 
 
 def _insert_user(db: Database, data: UserCreate) -> str:
