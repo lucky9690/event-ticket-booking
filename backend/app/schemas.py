@@ -68,7 +68,9 @@ class BookingResponse(BaseModel):
     tickets: int
     total_price: float
     status: str
-    booked_at: datetime    
+    booked_at: datetime
+    event_name: str | None = None
+    event_starts_at: datetime | None = None    
     
     
 class SeatsAdd(BaseModel):

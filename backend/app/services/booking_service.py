@@ -47,10 +47,16 @@ def book_tickets(
 
 def list_user_bookings(db: Database, user: UserResponse) -> list[BookingResponse]:
     """Return the bookings made by this user, most recent first."""
-    cursor = db.bookings.find({"user_id": ObjectId(user.id)}).sort(
-        "booked_at", DESCENDING
+    bookings = list(
+        db.bookings.find({"user_id": ObjectId(user.id)}).sort("booked_at", DESCENDING)
     )
-    return [to_booking_response(booking) for booking in cursor]
+    # One query for all the events, instead of one query per booking.
+    event_ids = list({booking["event_id"] for booking in bookings})
+    events = {event["_id"]: event for event in db.events.find({"_id": {"$in": event_ids}})}
+    return [
+        to_booking_response(booking, events.get(booking["event_id"]))
+        for booking in bookings
+    ]
 
 
 
@@ -95,7 +101,7 @@ def cancel_booking(
 
 
 
-def to_booking_response(booking: dict) -> BookingResponse:
+def to_booking_response(booking: dict, event: dict | None = None) -> BookingResponse:
     """Turn a stored booking document into the details we send out."""
     return BookingResponse(
         id=str(booking["_id"]),
@@ -105,7 +111,10 @@ def to_booking_response(booking: dict) -> BookingResponse:
         total_price=booking["total_price"],
         status=booking["status"],
         booked_at=booking["booked_at"],
+        event_name=event["name"] if event else None,
+        event_starts_at=event["starts_at"] if event else None,
     )
+
 
 
 def _reserve_seats(db: Database, event_id: ObjectId, tickets: int) -> None:
