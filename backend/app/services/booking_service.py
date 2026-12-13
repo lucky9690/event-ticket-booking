@@ -59,6 +59,19 @@ def cancel_booking(
     """Cancel one of the user's bookings and give its tickets back to the event."""
     owned = {"_id": ObjectId(booking_id), "user_id": ObjectId(user.id)}
 
+    booking = db.bookings.find_one(owned)
+    if booking is None:
+        raise BookingNotFoundError()
+    if booking["status"] == "cancelled":
+        raise BookingAlreadyCancelledError()
+
+    # Checked before anything is changed, so a refused cancel changes nothing.
+    event = db.events.find_one({"_id": booking["event_id"]})
+    if event is None:
+        raise EventNotFoundError()
+    if event["starts_at"] <= datetime.now(timezone.utc):
+        raise EventAlreadyStartedError()
+
     # Only a booking that is still confirmed matches, and MongoDB changes its
     # status in one step, so the seats can only be returned once.
     cancelled = db.bookings.find_one_and_update(
@@ -67,12 +80,11 @@ def cancel_booking(
         return_document=ReturnDocument.AFTER,
     )
     if cancelled is None:
-        if db.bookings.find_one(owned) is None:
-            raise BookingNotFoundError()
+        # Someone cancelled it between our look and our update.
         raise BookingAlreadyCancelledError()
 
     db.events.update_one(
-        {"_id": cancelled["event_id"]},
+        {"_id": booking["event_id"]},
         {"$inc": {"seats_available": cancelled["tickets"]}},
     )
     return to_booking_response(cancelled)
