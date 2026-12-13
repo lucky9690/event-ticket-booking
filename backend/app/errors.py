@@ -66,3 +66,12 @@ class BookingAlreadyCancelledError(DomainError):
     """Raised when someone cancels a booking that is already cancelled."""
 
     message = "Booking is already cancelled"    
+    
+    
+class EventHasBookingsError(DomainError):
+    """Raised when an admin deletes an event that people have booked."""
+
+    message = "Event has bookings and cannot be deleted"
+    
+    
+    

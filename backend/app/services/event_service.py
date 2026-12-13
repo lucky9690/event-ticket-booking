@@ -6,7 +6,7 @@ from pymongo import ASCENDING, ReturnDocument
 from pymongo.database import Database
 
 from app.database import insert_unique, to_object_id, unique_violation_as
-from app.errors import EventCodeAlreadyExistsError, EventNotFoundError
+from app.errors import EventCodeAlreadyExistsError, EventHasBookingsError, EventNotFoundError
 from app.schemas import EventCreate, EventResponse
 
 
@@ -41,11 +41,18 @@ def update_event(db: Database, event_id: str, data: EventCreate) -> EventRespons
     return to_event_response(updated)
 
 
+
 def delete_event(db: Database, event_id: str) -> None:
-    """Delete the event with this id."""
-    result = db.events.delete_one({"_id": to_object_id(event_id, EventNotFoundError)})
+    """Delete the event with this id, unless people have booked it."""
+    object_id = to_object_id(event_id, EventNotFoundError)
+
+    if db.bookings.find_one({"event_id": object_id}):
+        raise EventHasBookingsError()
+
+    result = db.events.delete_one({"_id": object_id})
     if result.deleted_count == 0:
         raise EventNotFoundError()
+
 
 
 def add_seats(db: Database, event_id: str, seats: int) -> EventResponse:
