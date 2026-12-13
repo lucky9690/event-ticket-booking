@@ -53,11 +53,15 @@ def list_user_bookings(db: Database, user: UserResponse) -> list[BookingResponse
     return [to_booking_response(booking) for booking in cursor]
 
 
+
 def cancel_booking(
     db: Database, booking_id: str, user: UserResponse
 ) -> BookingResponse:
     """Cancel one of the user's bookings and give its tickets back to the event."""
-    owned = {"_id": ObjectId(booking_id), "user_id": ObjectId(user.id)}
+    owned = {
+        "_id": to_object_id(booking_id, BookingNotFoundError),
+        "user_id": ObjectId(user.id),
+    }
 
     booking = db.bookings.find_one(owned)
     if booking is None:
@@ -88,6 +92,7 @@ def cancel_booking(
         {"$inc": {"seats_available": cancelled["tickets"]}},
     )
     return to_booking_response(cancelled)
+
 
 
 def to_booking_response(booking: dict) -> BookingResponse:
