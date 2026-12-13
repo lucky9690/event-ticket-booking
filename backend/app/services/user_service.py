@@ -22,6 +22,13 @@ def login_user(db: Database, data: LoginRequest) -> TokenResponse:
     return TokenResponse(access_token=create_access_token(str(user["_id"])))
 
 
+def promote_to_admin(db: Database, email: str) -> bool:
+    """Make the user with this email an admin. Returns False if there is no such user."""
+    result = db.users.update_one({"email": email}, {"$set": {"role": "admin"}})
+    return result.matched_count == 1
+
+
+
 def to_user_response(user: dict) -> UserResponse:
     """Turn a stored user document into the public details we may send out."""
     return UserResponse(
