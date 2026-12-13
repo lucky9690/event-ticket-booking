@@ -1,0 +1,14 @@
+
+> event-ticket-booking-frontend@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mC:/Users/lm855/Downloads/event-ticket-booking/frontend[39m
+
+ [32mΓ£ô[39m src/api.test.js [2m([22m[2m7 tests[22m[2m)[22m[32m 55[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+[2m   Start at [22m 16:55:52
+[2m   Duration [22m 6.74s[2m (environment 79%, setup 17%, transform 2%, tests 1%, worker 1%)[22m
+
