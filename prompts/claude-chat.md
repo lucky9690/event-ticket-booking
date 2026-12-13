@@ -1,4 +1,4 @@
-PDF
+# claude- chat
 
 This is my Incubyte assessment. Help me build it step by step using TDD. I will use FastAPI, PostgreSQL, React and Tailwind. Give me one small step at a time: first only a failing test (red), then only the code to make it pass (green), then a refactor. Tell me the exact commit message each time, including the AI co-author line. Explain each step in simple English so I can explain it in my interview.
 
@@ -195,15 +195,10 @@ pip freeze > requirements.txt
 
 3. Create backend\.env. It is already in .gitignore, so your password is never pushed:
 
-DATABASE_URL=postgresql+psycopg2://postgres:YOUR_PASSWORD@localhost:5432/event_booking
-TEST_DATABASE_URL=postgresql+psycopg2://postgres:YOUR_PASSWORD@localhost:5432/event_booking_test
 
 If your password has special characters like @ or #, they must be URL-encoded (for example @ becomes %40).
 
 4. Create backend\.env.example. This one is committed, so anyone cloning your repo knows what to set:
-
-DATABASE_URL=postgresql+psycopg2://postgres:YOUR_PASSWORD@localhost:5432/event_booking
-TEST_DATABASE_URL=postgresql+psycopg2://postgres:YOUR_PASSWORD@localhost:5432/event_booking_test
 
 5. Create backend\app\config.py:
 
@@ -270,7 +265,7 @@ How to explain it in the interview:
 
 Tell me when the connection check prints 1, and say "next". Then we start Step 3 RED: the first failing test for POST /api/auth/register, including the test fixture that creates and cleans the test tables.
 
-.venv) PS C:\Users\lm855\Downloads\event-ticket-booking\backend> pytest ===================== test session starts ====================== platform win32 -- Python 3.13.3, pytest-9.2.0, pluggy-1.7.0 rootdir: C:\Users\lm855\Downloads\event-tic
+.venv) \event-ticket-booking\backend> pytest ===================== test session starts ====================== platform win32 -- Python 3.13.3, pytest-9.2.0, pluggy-1.7.0 rootdir: \event-ticket-booking\backend
 PASTED
 
 The error is not a bug in your code. The traceback ends with password authentication failed for user "postgres", which means PostgreSQL rejected the password in your .env file. Your app reached the server (so it is running), but the password it sent was wrong. Your pytest run is fine: 1 passed. The warning about httpx is harmless.
@@ -311,7 +306,6 @@ It should print 1.
 
 Don't commit yet. Once it prints 1, run the commit and push commands from my last message. Then say "next" and we'll start the registration feature.
 
-DATABASE_URL="postgresql://postgres.szlkxwtrfrngoewyutcc:password@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
 
 That is a Supabase connection string, so you're using a hosted database instead of the local PostgreSQL I assumed. It can work, but there are three things to fix before the next step.
 
@@ -326,11 +320,7 @@ What I recommend
 Use your local PostgreSQL for both databases while developing. Tests run faster without the internet, and nothing can touch real data. You switch to Supabase only when you deploy (the optional "brownie points" part), by changing one line.
 
 dotenv
-DATABASE_URL=postgresql+psycopg2://postgres:LOCAL_PASSWORD@localhost:5432/event_booking
-TEST_DATABASE_URL=postgresql+psycopg2://postgres:LOCAL_PASSWORD@localhost:5432/event_booking_test
 
-# For deployment later (keep it commented out for now):
-# DATABASE_URL=postgresql+psycopg2://postgres.szlkxwtrfrngoewyutcc:SUPABASE_PASSWORD@aws-1-ap-south-1.pooler.supabase.com:5432/postgres
 
 The +psycopg2 part is optional, since SQLAlchemy picks that driver by default, but being explicit avoids surprises. Quotes around the value are fine too.
 
@@ -340,7 +330,7 @@ If you'd rather use Supabase for the app now, that's fine. You still need a seco
 
 Then run the SELECT 1 check again. Once it prints 1, commit and push the database setup, and say "next".
 
-(.venv) PS C:\Users\lm855\Downloads\event-ticket-booking\backend> pytest ===================== test session starts ====================== platform win32 -- Python 3.13.3, pytest-9.2.0, pluggy-1.7.0 rootdir: C:\Users\lm855\Downloads\event-ti
+(.venv) \event-ticket-booking\backend> pytest ===================== test session starts ====================== platform win32 -- Python 3.13.3, pytest-9.2.0, pluggy-1.7.0 rootdir:\event-ticket-booking\backend
 PASTED
 
 i update the password of actual supabase but also through error
@@ -361,7 +351,7 @@ powershell
 Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
 Remove-Item Env:TEST_DATABASE_URL -ErrorAction SilentlyContinue
 
-2. You edited a different .env file. Your terminal is in C:\Users\lm855\Downloads\event-ticket-booking\backend. The app only reads the .env in the folder where you run it. Check that the file exists there and see what the app actually loads, without printing the password:
+2. You edited a different .env file. Your terminal is in \event-ticket-booking\backend. The app only reads the .env in the folder where you run it. Check that the file exists there and see what the app actually loads, without printing the password:
 
 powershell
 dir .env
@@ -378,27 +368,18 @@ python -c "from urllib.parse import quote_plus; print(quote_plus('your-new-passw
 
 Run the print(u.host, ...) command and tell me what it prints. Then we'll know which case you're in.
 
-(.venv) PS C:\Users\lm855\Downloads\event-ticket-booking\backend>
- dir .env
 
-    Directory: 
-C:\Users\lm855\Downloads\event-ticket-booking\backend
-
-Mode                 LastWriteTime         Length Name
-----                 -------------         ------ ----
--a---          12-12-2026    03:41            182 .env
-
-(.venv) PS C:\Users\lm855\Downloads\event-ticket-booking\backend>
+(.venv) \event-ticket-booking\backend>
  python -c "from app.config import settings; from sqlalchemy.engine import make_url; u = make_url(settings.database_url); print(u.host, u.username, u.database)"
 localhost postgres event_booking
-(.venv) PS C:\Users\lm855\Downloads\event-ticket-booking\backend>
+(.venv) \event-ticket-booking\backend>
 
 The app is reading localhost postgres event_booking, so it is still using the old local URL. The .env is 182 bytes, which is about the size of two local URLs, so I think your Supabase edit never reached this file. There are two likely reasons.
 
-1. You have two copies of the project. Your terminal is in C:\Users\lm855\Downloads\event-ticket-booking\backend. Earlier we worked in C:\Users\lm855\event-ticket-booking. If you edited the .env in the other folder, this one never changed. Check:
+1. You have two copies of the project. Your terminal is in \event-ticket-booking\backend. Earlier we worked in \event-ticket-booking. If you edited the .env in the other folder, this one never changed. Check:
 
 powershell
-dir C:\Users\lm855\event-ticket-booking\backend\.env
+dir \event-ticket-booking\backend\.env
 
 If it exists there, that's probably the one you edited. Pick one folder to keep working in. Your GitHub repo is the source of truth, so the easiest fix is to edit the .env in the folder your terminal is in now.
 
@@ -421,9 +402,6 @@ What .env should contain
 
 For now, use this shape. Replace each placeholder with the real password, URL-encoded if it has special characters:
 
-dotenv
-DATABASE_URL=postgresql+psycopg2://postgres.szlkxwtrfrngoewyutcc:SUPABASE_PASSWORD@aws-1-ap-south-1.pooler.supabase.com:5432/postgres
-TEST_DATABASE_URL=postgresql+psycopg2://postgres:LOCAL_PASSWORD@localhost:5432/event_booking_test
 
 Save it, then run the check that prints the host again. This time it should print aws-1-ap-south-1.pooler.supabase.com.
 
@@ -447,7 +425,7 @@ pip freeze > requirements.txt
 Local MongoDB:
 
 dotenv
-MONGODB_URL=mongodb://localhost:27017
+MONGODB_URL=
 DATABASE_NAME=event_booking
 TEST_DATABASE_NAME=event_booking_test
 
@@ -520,11 +498,11 @@ How to explain it in the interview:
 
 Tell me when the ping prints {'ok': 1.0} and say "next". Then we start Step 3 RED: the first failing test for POST /api/auth/register, plus the test fixture that wipes only the test database.
 
-(.venv) PS C:\Users\lm855\Downloads\event-ticket-booking\backend>
+(.venv) \event-ticket-booking\backend>
  pytest
 ===================== test session starts ======================
 platform win32 -- Python 3.13.3, pytest-9.2.0, pluggy-1.7.0
-rootdir: C:\Users\lm855\Downloads\event-ticket-booking\backend   
+rootdir: \event-ticket-booking\backend   
 configfile: pytest.ini
 testpaths: tests
 plugins: anyio-4.16.0
@@ -534,15 +512,15 @@ tests\test_health.py .                                    [100%]
 
 ======================= warnings summary ======================= 
 .venv\Lib\site-packages\fastapi\testclient.py:1
-  C:\Users\lm855\Downloads\event-ticket-booking\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2 instead.
+\event-ticket-booking\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2 instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 ================= 1 passed, 1 warning in 1.67s ================= 
-(.venv) PS C:\Users\lm855\Downloads\event-ticket-booking\backend>
+(.venv) \event-ticket-booking\backend>
  python -c "from app.database import client; print(client.admin.command('ping'))"
 {'ok': 1.0}
-(.venv) PS C:\Users\lm855\Downloads\event-ticket-booking\backend>
+(.venv) \event-ticket-booking\backend>
 
 Connection works: {'ok': 1.0}. If you haven't committed the MongoDB switch yet, do that first:
 
@@ -12034,3 +12012,1959 @@ powershell
 uvicorn app.main:app --reload
 
 Open http://localhost:8000/docs, then stop the server with Ctrl+C. Register a user there, and make yourself an admin with python -m scripts.make_admin your@email.com.
+
+
+
+# Frontend
+Frontend batch 1: project setup, login and register
+
+Frontend tests are optional in the assignment, but a few good ones show care, so each step below is still test first. This batch is three commits:
+
+The empty project (a chore).
+The tests, which fail (red).
+The code that makes them pass (green).
+
+You need Node 20 or newer. Check with node -v.
+
+Commit 1: the project skeleton
+powershell
+cd C:\Users\lm855\Downloads\event-ticket-booking
+mkdir frontend
+cd frontend
+mkdir src, src\pages, src\components, src\test
+
+Create frontend\package.json:
+
+json
+{
+  "name": "event-ticket-booking-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  }
+}
+
+Install the libraries:
+
+powershell
+npm install react react-dom react-router-dom
+npm install -D vite @vitejs/plugin-react tailwindcss @tailwindcss/vite vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom
+
+Create frontend\vite.config.js:
+
+js
+import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  server: { port: 5173 },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: './src/test/setup.js',
+  },
+})
+
+Create frontend\index.html:
+
+html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Event Ticket Booking</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+Create frontend\src\index.css:
+
+css
+@import "tailwindcss";
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+Create frontend\src\test\setup.js:
+
+js
+import '@testing-library/jest-dom/vitest'
+import { afterEach } from 'vitest'
+
+// Every test starts without a saved login.
+afterEach(() => {
+  localStorage.clear()
+})
+
+Create frontend\.env.example:
+
+VITE_API_URL=http://localhost:8000
+
+Create frontend\.gitignore:
+
+node_modules
+dist
+.env
+
+Commit:
+
+powershell
+cd ..
+git add .
+git commit -m "chore: set up the React, Vite and Tailwind frontend with Vitest" -m "Created the frontend folder with Vite, React, React Router, Tailwind and a Vitest test setup that uses jsdom and clears the saved login between tests. Used an AI assistant to suggest the setup." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+cd frontend
+Commit 2 (RED): the tests
+
+Create frontend\src\api.test.js:
+
+js
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { request, tokenStore } from './api.js'
+
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+
+describe('request', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('sends the JSON body and the saved token', async () => {
+    tokenStore.set('abc')
+    fetch.mockResolvedValue(json({ ok: true }))
+
+    await request('/api/events', { method: 'POST', body: { name: 'Rock' } })
+
+    const [url, options] = fetch.mock.calls[0]
+    expect(url).toMatch(/\/api\/events$/)
+    expect(options.method).toBe('POST')
+    expect(options.headers.Authorization).toBe('Bearer abc')
+    expect(JSON.parse(options.body)).toEqual({ name: 'Rock' })
+  })
+
+  it('skips empty search values but keeps zero', async () => {
+    fetch.mockResolvedValue(json([]))
+
+    await request('/api/events/search', {
+      params: { name: 'rock', venue: '', min_price: 0 },
+    })
+
+    const [url] = fetch.mock.calls[0]
+    expect(url).toContain('name=rock')
+    expect(url).toContain('min_price=0')
+    expect(url).not.toContain('venue')
+  })
+
+  it("throws the server's message when a request fails", async () => {
+    fetch.mockResolvedValue(json({ detail: 'Invalid email or password' }, 401))
+
+    await expect(
+      request('/api/auth/login', { method: 'POST', body: {} }),
+    ).rejects.toMatchObject({ status: 401, message: 'Invalid email or password' })
+  })
+
+  it('turns validation errors into a readable message', async () => {
+    fetch.mockResolvedValue(
+      json(
+        { detail: [{ loc: ['body', 'tickets'], msg: 'Input should be greater than or equal to 1' }] },
+        422,
+      ),
+    )
+
+    await expect(request('/x', { method: 'POST', body: {} })).rejects.toThrow(
+      /greater than or equal to 1/,
+    )
+  })
+
+  it('returns null when the server answers 204', async () => {
+    fetch.mockResolvedValue(new Response(null, { status: 204 }))
+
+    expect(await request('/x', { method: 'DELETE' })).toBeNull()
+  })
+
+  it('explains when the server cannot be reached', async () => {
+    fetch.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await expect(request('/x')).rejects.toThrow(/reach the server/)
+  })
+
+  it('announces an expired login when a saved token is refused', async () => {
+    const listener = vi.fn()
+    window.addEventListener('auth:expired', listener)
+    tokenStore.set('old')
+    fetch.mockResolvedValue(json({ detail: 'Not authenticated' }, 401))
+
+    await expect(request('/api/auth/me')).rejects.toThrow()
+
+    expect(listener).toHaveBeenCalled()
+    window.removeEventListener('auth:expired', listener)
+  })
+})
+
+Create frontend\src\pages\LoginPage.test.jsx:
+
+jsx
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { tokenStore } from '../api.js'
+import { AuthProvider } from '../auth.jsx'
+import LoginPage from './LoginPage.jsx'
+
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+
+const asha = { id: '1', name: 'Asha', email: 'asha@example.com', role: 'user' }
+
+function renderLoginPage() {
+  render(
+    <MemoryRouter initialEntries={['/login']}>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<p>Home page</p>} />
+        </Routes>
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+}
+
+async function fillInAndSubmit() {
+  const user = userEvent.setup()
+  await user.type(screen.getByLabelText(/email/i), 'asha@example.com')
+  await user.type(screen.getByLabelText(/password/i), 'Secret123')
+  await user.click(screen.getByRole('button', { name: /log in/i }))
+}
+
+describe('LoginPage', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('logs in, saves the token and opens the home page', async () => {
+    fetch.mockImplementation(async (url) =>
+      url.endsWith('/api/auth/login')
+        ? json({ access_token: 'abc', token_type: 'bearer' })
+        : json(asha),
+    )
+    renderLoginPage()
+
+    await fillInAndSubmit()
+
+    expect(await screen.findByText('Home page')).toBeInTheDocument()
+    expect(tokenStore.get()).toBe('abc')
+  })
+
+  it('shows the error and stays on the page when the login is wrong', async () => {
+    fetch.mockImplementation(async () =>
+      json({ detail: 'Invalid email or password' }, 401),
+    )
+    renderLoginPage()
+
+    await fillInAndSubmit()
+
+    expect(await screen.findByText('Invalid email or password')).toBeInTheDocument()
+    expect(screen.queryByText('Home page')).not.toBeInTheDocument()
+    expect(tokenStore.get()).toBeNull()
+  })
+})
+
+Run:
+
+powershell
+npm test
+
+You should see 2 failed test files, with errors like Failed to resolve import "./api.js". That is the correct red, because none of the code exists yet.
+
+powershell
+cd ..
+git add .
+git commit -m "test: add failing tests for the API client and the login page" -m "RED: the API client should send the JSON body and saved token, skip empty search values but keep zero, throw the server's message, turn validation errors into readable text, return null for 204, explain unreachable servers and announce an expired login. The login page should log in, save the token and open the home page, or show the error and stay put. They fail because none of the code exists yet. Used an AI assistant to write the tests." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+cd frontend
+Commit 3 (GREEN): the code
+
+Create frontend\src\api.js:
+
+js
+const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+const TOKEN_KEY = 'token'
+
+/** Where the login token is kept between page loads. */
+export const tokenStore = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+}
+
+/** An error from the API, with the HTTP status and a message fit to show a user. */
+export class ApiError extends Error {
+  constructor(status, message) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+function buildUrl(path, params = {}) {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    // Keep 0 and false, but skip values the user left empty.
+    if (value !== undefined && value !== null && value !== '') {
+      query.set(key, value)
+    }
+  }
+  const text = query.toString()
+  return `${BASE_URL}${path}${text ? `?${text}` : ''}`
+}
+
+function readError(status, data) {
+  const detail = data?.detail
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) return detail.map((item) => item.msg).join('. ')
+  return `Something went wrong (${status})`
+}
+
+/** Call the API. Adds the saved token and turns failures into ApiError. */
+export async function request(path, { method = 'GET', body, params } = {}) {
+  const token = tokenStore.get()
+  const headers = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  let response
+  try {
+    response = await fetch(buildUrl(path, params), {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.')
+  }
+
+  if (response.status === 204) return null
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    // A saved token that is refused means the login has expired.
+    if (response.status === 401 && token) {
+      window.dispatchEvent(new Event('auth:expired'))
+    }
+    throw new ApiError(response.status, readError(response.status, data))
+  }
+  return data
+}
+
+export const api = {
+  login: (email, password) =>
+    request('/api/auth/login', { method: 'POST', body: { email, password } }),
+  register: (name, email, password) =>
+    request('/api/auth/register', { method: 'POST', body: { name, email, password } }),
+  me: () => request('/api/auth/me'),
+}
+
+Create frontend\src\auth.jsx:
+
+jsx
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { api, tokenStore } from './api.js'
+
+const AuthContext = createContext(null)
+
+/** Keeps track of who is logged in and offers login, register and logout. */
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null)
+  // We only need to wait if a saved token has to be checked first.
+  const [loading, setLoading] = useState(Boolean(tokenStore.get()))
+
+  const logout = useCallback(() => {
+    tokenStore.clear()
+    setUser(null)
+  }, [])
+
+  // On page load, restore the session from the saved token.
+  useEffect(() => {
+    if (!tokenStore.get()) return
+    api
+      .me()
+      .then(setUser)
+      .catch(() => tokenStore.clear())
+      .finally(() => setLoading(false))
+  }, [])
+
+  // The API client announces when the saved token is no longer accepted.
+  useEffect(() => {
+    window.addEventListener('auth:expired', logout)
+    return () => window.removeEventListener('auth:expired', logout)
+  }, [logout])
+
+  const login = useCallback(async (email, password) => {
+    const { access_token: token } = await api.login(email, password)
+    tokenStore.set(token)
+    try {
+      setUser(await api.me())
+    } catch (error) {
+      tokenStore.clear()
+      throw error
+    }
+  }, [])
+
+  const register = useCallback(
+    async (name, email, password) => {
+      await api.register(name, email, password)
+      await login(email, password)
+    },
+    [login],
+  )
+
+  const value = useMemo(
+    () => ({ user, loading, login, register, logout }),
+    [user, loading, login, register, logout],
+  )
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext)
+  if (!context) throw new Error('useAuth must be used inside AuthProvider')
+  return context
+}
+
+Create frontend\src\components\AuthCard.jsx:
+
+jsx
+/** The centered card shared by the login and register pages. */
+export default function AuthCard({ title, subtitle, children, footer }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 px-4 py-10">
+      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl">
+        <div className="mb-6 text-center">
+          <div className="mb-2 text-4xl" aria-hidden="true">
+            🎟️
+          </div>
+          <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+          <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+        </div>
+        {children}
+        <p className="mt-6 text-center text-sm text-slate-500">{footer}</p>
+      </div>
+    </div>
+  )
+}
+
+Create frontend\src\components\Field.jsx:
+
+jsx
+/** A labelled text input. The label is linked to the input for screen readers. */
+export default function Field({ label, id, ...inputProps }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
+        {label}
+      </label>
+      <input
+        id={id}
+        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+        {...inputProps}
+      />
+    </div>
+  )
+}
+
+Create frontend\src\components\ProtectedRoute.jsx:
+
+jsx
+import { Navigate } from 'react-router-dom'
+import { useAuth } from '../auth.jsx'
+
+/** Shows the page only to logged-in users and sends everyone else to the login page. */
+export default function ProtectedRoute({ children }) {
+  const { user, loading } = useAuth()
+
+  if (loading) return <p className="p-8 text-center text-slate-500">Loading…</p>
+  if (!user) return <Navigate to="/login" replace />
+  return children
+}
+
+Create frontend\src\pages\LoginPage.jsx:
+
+jsx
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth.jsx'
+import AuthCard from '../components/AuthCard.jsx'
+import Field from '../components/Field.jsx'
+
+export default function LoginPage() {
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      await login(email, password)
+      navigate('/')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AuthCard
+      title="Welcome back"
+      subtitle="Log in to book your next event"
+      footer={
+        <>
+          New here?{' '}
+          <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+        <Field
+          label="Email"
+          id="email"
+          type="email"
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <Field
+          label="Password"
+          id="password"
+          type="password"
+          required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <button
+          type="submit"
+          disabled={busy}
+          className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+        >
+          {busy ? 'Logging in…' : 'Log in'}
+        </button>
+      </form>
+    </AuthCard>
+  )
+}
+
+Create frontend\src\pages\RegisterPage.jsx:
+
+jsx
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth.jsx'
+import AuthCard from '../components/AuthCard.jsx'
+import Field from '../components/Field.jsx'
+
+export default function RegisterPage() {
+  const { register } = useAuth()
+  const navigate = useNavigate()
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      await register(name, email, password)
+      navigate('/')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AuthCard
+      title="Create your account"
+      subtitle="It takes less than a minute"
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link to="/login" className="font-semibold text-indigo-600 hover:underline">
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+        <Field
+          label="Name"
+          id="name"
+          required
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <Field
+          label="Email"
+          id="email"
+          type="email"
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <Field
+          label="Password (at least 8 characters)"
+          id="password"
+          type="password"
+          required
+          minLength={8}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <button
+          type="submit"
+          disabled={busy}
+          className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+        >
+          {busy ? 'Creating account…' : 'Sign up'}
+        </button>
+      </form>
+    </AuthCard>
+  )
+}
+
+Create frontend\src\pages\HomePage.jsx (a placeholder, replaced in the next batch):
+
+jsx
+import { useAuth } from '../auth.jsx'
+
+export default function HomePage() {
+  const { user, logout } = useAuth()
+
+  return (
+    <main className="mx-auto max-w-3xl p-8">
+      <h1 className="text-2xl font-bold">Home page</h1>
+      <p className="mt-2 text-slate-600">
+        Signed in as {user.name} ({user.role}).
+      </p>
+      <button
+        onClick={logout}
+        className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-white hover:bg-slate-700"
+      >
+        Log out
+      </button>
+    </main>
+  )
+}
+
+Create frontend\src\App.jsx:
+
+jsx
+import { Route, Routes } from 'react-router-dom'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
+import HomePage from './pages/HomePage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+import RegisterPage from './pages/RegisterPage.jsx'
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <HomePage />
+          </ProtectedRoute>
+        }
+      />
+    </Routes>
+  )
+}
+
+Create frontend\src\main.jsx:
+
+jsx
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
+import App from './App.jsx'
+import { AuthProvider } from './auth.jsx'
+import './index.css'
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <BrowserRouter>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </BrowserRouter>
+  </StrictMode>,
+)
+
+Run the tests:
+
+powershell
+npm test
+
+You should see 9 passed (7 API client tests and 2 login page tests).
+
+Now try it for real. You need two terminals, one per server.
+
+Terminal 1 (backend folder, venv active): uvicorn app.main:app --reload
+Terminal 2 (this frontend folder): npm run dev
+
+Open http://localhost:5173. You should be sent to the login page. Click "Create an account", register, and you should land on the home page. Refresh the page and you should still be logged in. Click "Log out" and you should return to the login page.
+
+Commit and push:
+
+powershell
+cd ..
+git add .
+git commit -m "feat: add the API client, auth state, login and register pages" -m "GREEN: the API client adds the saved token, skips empty search values but keeps zero and turns every failure into a readable error. The auth provider restores the session from the saved token and offers login, register and logout. Added styled login and register pages, a protected route and a placeholder home page. Used an AI assistant to write the code." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+git push
+
+How to explain it in the interview:
+
+"All network calls go through one function, request. It adds the token, turns errors into readable messages and announces an expired login, so no page repeats that logic. The tests mock fetch, so they run without a server."
+"The login token is kept in localStorage, which survives a page refresh. The trade-off is that a script injected into the page could read it. An httpOnly cookie is safer, but it needs backend changes and CSRF protection, so for this project I chose the simpler option and I can explain why."
+"AuthProvider is the one place that knows who is logged in. Pages ask useAuth(), and ProtectedRoute sends logged-out users to the login page."
+"The API client skips empty search values but keeps 0. I made the same choice in the backend price filter, where a plain if value check would have ignored a price of zero."
+"The 401 handling is event-based. If a saved token stops working, the client announces auth:expired, and the auth provider logs the user out wherever they are."
+
+Time check: that is the foundation. Say "next" for frontend batch 2: the events dashboard with search and filters, and the Book button with a ticket count dialog.
+
+if in frontend test is optional then skip the test
+
+Understood, no more frontend tests. The 9 tests from batch 1 are already committed and pass, so leave them in. They don't need maintenance, and the assignment only asks for TDD "especially for the backend logic".
+
+Frontend batch 2: events dashboard, search and booking
+
+This is one commit. You need to replace one block and add six new files. Run all commands from the frontend folder.
+
+1. Replace the api object at the bottom of src\api.js
+
+Find export const api = { and replace that whole block, down to its closing }, with this:
+
+js
+export const api = {
+  login: (email, password) =>
+    request('/api/auth/login', { method: 'POST', body: { email, password } }),
+  register: (name, email, password) =>
+    request('/api/auth/register', { method: 'POST', body: { name, email, password } }),
+  me: () => request('/api/auth/me'),
+
+  searchEvents: (filters) => request('/api/events/search', { params: filters }),
+  createEvent: (event) => request('/api/events', { method: 'POST', body: event }),
+  updateEvent: (id, event) => request(`/api/events/${id}`, { method: 'PUT', body: event }),
+  deleteEvent: (id) => request(`/api/events/${id}`, { method: 'DELETE' }),
+  addSeats: (id, seats) =>
+    request(`/api/events/${id}/add-seats`, { method: 'POST', body: { seats } }),
+
+  bookEvent: (id, tickets) =>
+    request(`/api/events/${id}/book`, { method: 'POST', body: { tickets } }),
+  myBookings: () => request('/api/bookings/me'),
+  cancelBooking: (id) => request(`/api/bookings/${id}/cancel`, { method: 'POST' }),
+}
+
+I added every call the later pages need, so batch 3 won't touch this file again.
+
+2. New files
+
+src\constants.js:
+
+js
+export const CATEGORIES = ['concert', 'conference', 'sports', 'theatre']
+
+export const CATEGORY_STYLES = {
+  concert: 'bg-purple-100 text-purple-700',
+  conference: 'bg-blue-100 text-blue-700',
+  sports: 'bg-green-100 text-green-700',
+  theatre: 'bg-rose-100 text-rose-700',
+}
+
+src\format.js:
+
+js
+const priceFormat = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+})
+
+export const formatPrice = (price) => (price === 0 ? 'Free' : priceFormat.format(price))
+
+export const formatDateTime = (iso) =>
+  new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+
+export const hasStarted = (iso) => new Date(iso) <= new Date()
+
+src\components\Navbar.jsx:
+
+jsx
+import { NavLink } from 'react-router-dom'
+import { useAuth } from '../auth.jsx'
+
+const linkClass = ({ isActive }) =>
+  `rounded-lg px-3 py-2 text-sm font-medium transition ${
+    isActive ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'
+  }`
+
+export default function Navbar() {
+  const { user, logout } = useAuth()
+
+  return (
+    <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="mr-3 text-lg font-bold text-indigo-600">🎟️ EventHub</span>
+          <NavLink to="/" end className={linkClass}>
+            Events
+          </NavLink>
+          <NavLink to="/bookings" className={linkClass}>
+            My Bookings
+          </NavLink>
+          {user.role === 'admin' && (
+            <NavLink to="/admin" className={linkClass}>
+              Admin
+            </NavLink>
+          )}
+        </div>
+        <div className="flex items-center gap-3 text-sm">
+          <span className="text-slate-600">
+            {user.name}
+            {user.role === 'admin' && (
+              <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+                admin
+              </span>
+            )}
+          </span>
+          <button
+            onClick={logout}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+          >
+            Log out
+          </button>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+src\components\Layout.jsx:
+
+jsx
+import { Outlet } from 'react-router-dom'
+import Navbar from './Navbar.jsx'
+
+/** The navigation bar plus the page that belongs to the current address. */
+export default function Layout() {
+  return (
+    <>
+      <Navbar />
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <Outlet />
+      </main>
+    </>
+  )
+}
+
+src\components\EventCard.jsx:
+
+jsx
+import { CATEGORY_STYLES } from '../constants.js'
+import { formatDateTime, formatPrice, hasStarted } from '../format.js'
+
+export default function EventCard({ event, onBook }) {
+  const started = hasStarted(event.starts_at)
+  const soldOut = event.seats_available <= 0
+  const badge = CATEGORY_STYLES[event.category?.toLowerCase()] ?? 'bg-slate-100 text-slate-700'
+
+  let buttonLabel = 'Book tickets'
+  if (started) buttonLabel = 'Already started'
+  else if (soldOut) buttonLabel = 'Sold out'
+
+  return (
+    <article className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:shadow-md">
+      <div className="h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-lg font-semibold leading-tight text-slate-900">{event.name}</h3>
+          <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${badge}`}>
+            {event.category}
+          </span>
+        </div>
+        <p className="text-sm text-slate-600">📍 {event.venue}</p>
+        <p className="text-sm text-slate-600">🗓️ {formatDateTime(event.starts_at)}</p>
+        <div className="mt-auto flex items-end justify-between pt-2">
+          <div>
+            <p className="text-xl font-bold text-slate-900">{formatPrice(event.ticket_price)}</p>
+            <p className={`text-xs font-medium ${event.seats_available <= 10 ? 'text-orange-600' : 'text-slate-500'}`}>
+              {soldOut ? 'No seats left' : `${event.seats_available} seats left`}
+            </p>
+          </div>
+          <button
+            onClick={() => onBook(event)}
+            disabled={started || soldOut}
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+          >
+            {buttonLabel}
+          </button>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+src\components\BookDialog.jsx:
+
+jsx
+import { useEffect, useState } from 'react'
+import { api } from '../api.js'
+import { formatPrice } from '../format.js'
+import Field from './Field.jsx'
+
+/** A pop-up where the user chooses how many tickets to book. */
+export default function BookDialog({ event, onClose, onBooked }) {
+  const [tickets, setTickets] = useState('1')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const count = Number(tickets)
+  const valid = Number.isInteger(count) && count >= 1 && count <= event.seats_available
+
+  // Escape closes the dialog.
+  useEffect(() => {
+    const onKey = (keyEvent) => keyEvent.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  async function handleSubmit(formEvent) {
+    formEvent.preventDefault()
+    if (!valid) return
+    setError('')
+    setBusy(true)
+    try {
+      onBooked(await api.bookEvent(event.id, count))
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-20 flex items-center justify-center bg-slate-900/60 px-4"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Book tickets for ${event.name}`}
+        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+        onClick={(clickEvent) => clickEvent.stopPropagation()}
+      >
+        <h2 className="text-xl font-bold text-slate-900">{event.name}</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          {formatPrice(event.ticket_price)} per ticket · {event.seats_available} seats left
+        </p>
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {error && (
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+          <Field
+            label="Number of tickets"
+            id="tickets"
+            type="number"
+            min={1}
+            max={event.seats_available}
+            step={1}
+            required
+            value={tickets}
+            onChange={(changeEvent) => setTickets(changeEvent.target.value)}
+          />
+          <p className="flex justify-between text-sm">
+            <span className="text-slate-600">Total</span>
+            <span className="font-bold text-slate-900">
+              {valid ? formatPrice(count * event.ticket_price) : '—'}
+            </span>
+          </p>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 rounded-lg border border-slate-300 py-2.5 font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={!valid || busy}
+              className="flex-1 rounded-lg bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+            >
+              {busy ? 'Booking…' : 'Confirm'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+3. Replace two files
+
+Replace src\pages\HomePage.jsx:
+
+jsx
+import { useEffect, useState } from 'react'
+import { api } from '../api.js'
+import BookDialog from '../components/BookDialog.jsx'
+import EventCard from '../components/EventCard.jsx'
+import Field from '../components/Field.jsx'
+import { CATEGORIES } from '../constants.js'
+
+const EMPTY_FILTERS = {
+  name: '',
+  venue: '',
+  category: '',
+  min_price: '',
+  max_price: '',
+  date_from: '',
+  date_to: '',
+}
+
+export default function HomePage() {
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [events, setEvents] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [selected, setSelected] = useState(null)
+  const [message, setMessage] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  // Search as the user types, waiting a moment so we don't call the API on every key.
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    const timer = setTimeout(() => {
+      api
+        .searchEvents(filters)
+        .then((data) => {
+          if (cancelled) return
+          setEvents(data)
+          setError('')
+        })
+        .catch((err) => !cancelled && setError(err.message))
+        .finally(() => !cancelled && setLoading(false))
+    }, 350)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [filters, refreshKey])
+
+  // The success message disappears by itself.
+  useEffect(() => {
+    if (!message) return
+    const timer = setTimeout(() => setMessage(''), 4000)
+    return () => clearTimeout(timer)
+  }, [message])
+
+  const update = (key) => (event) =>
+    setFilters((current) => ({ ...current, [key]: event.target.value }))
+
+  function handleBooked(booking) {
+    setMessage(
+      `Booked ${booking.tickets} ticket${booking.tickets > 1 ? 's' : ''} for ${selected.name}!`,
+    )
+    setSelected(null)
+    setRefreshKey((key) => key + 1) // the seat counts changed
+  }
+
+  return (
+    <>
+      <section className="mb-8 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 px-6 py-10 text-white shadow-lg">
+        <h1 className="text-3xl font-bold">Find your next event</h1>
+        <p className="mt-2 text-indigo-100">Concerts, conferences, sports and theatre, all in one place.</p>
+      </section>
+
+      {message && (
+        <p role="status" className="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
+          {message}
+        </p>
+      )}
+
+      <section className="mb-8 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Event name" id="f-name" value={filters.name} onChange={update('name')} />
+          <Field label="Venue" id="f-venue" value={filters.venue} onChange={update('venue')} />
+          <div>
+            <label htmlFor="f-category" className="mb-1 block text-sm font-medium text-slate-700">
+              Category
+            </label>
+            <select
+              id="f-category"
+              value={filters.category}
+              onChange={update('category')}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 capitalize shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+            >
+              <option value="">All categories</option>
+              {CATEGORIES.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-end">
+            <button
+              onClick={() => setFilters(EMPTY_FILTERS)}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Clear filters
+            </button>
+          </div>
+          <Field label="Min price (₹)" id="f-min" type="number" min={0} value={filters.min_price} onChange={update('min_price')} />
+          <Field label="Max price (₹)" id="f-max" type="number" min={0} value={filters.max_price} onChange={update('max_price')} />
+          <Field label="From date" id="f-from" type="date" value={filters.date_from} onChange={update('date_from')} />
+          <Field label="To date" id="f-to" type="date" value={filters.date_to} onChange={update('date_to')} />
+        </div>
+      </section>
+
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {loading ? (
+        <p className="py-12 text-center text-slate-500">Loading events…</p>
+      ) : events.length === 0 ? (
+        <p className="py-12 text-center text-slate-500">No upcoming events match your search.</p>
+      ) : (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {events.map((event) => (
+            <EventCard key={event.id} event={event} onBook={setSelected} />
+          ))}
+        </div>
+      )}
+
+      {selected && (
+        <BookDialog event={selected} onClose={() => setSelected(null)} onBooked={handleBooked} />
+      )}
+    </>
+  )
+}
+
+Replace src\App.jsx:
+
+jsx
+import { Link, Route, Routes } from 'react-router-dom'
+import Layout from './components/Layout.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
+import HomePage from './pages/HomePage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+import RegisterPage from './pages/RegisterPage.jsx'
+
+function NotFound() {
+  return (
+    <div className="p-12 text-center">
+      <h1 className="text-2xl font-bold">Page not found</h1>
+      <Link to="/" className="mt-4 inline-block font-semibold text-indigo-600 hover:underline">
+        Back to events
+      </Link>
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route
+        element={
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/" element={<HomePage />} />
+      </Route>
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  )
+}
+4. Try it
+
+Keep both servers running (uvicorn and npm run dev). You have no events yet, and the admin screens come in the next batch. For now, create one through the API docs:
+
+Make yourself an admin (backend folder, venv active): python -m scripts.make_admin your@email.com
+Open http://localhost:8000/docs, run POST /api/auth/login, and copy the access_token.
+Click Authorize at the top, paste the token, then run POST /api/events with a future date.
+
+Then open http://localhost:5173. You should see the event card, and the filters should narrow the list as you type. Click Book tickets, choose a count and confirm. A green message should appear, and the seat count should drop.
+
+Commit and push:
+
+powershell
+cd ..
+git add .
+git commit -m "feat: add the events dashboard with search, filters and booking" -m "Added the navigation bar and layout, event cards that disable the Book button when an event is sold out or has started, search and filters for name, venue, category, price range and date range that refresh as the user types, and a dialog to choose the number of tickets with a live total. No frontend tests for this part, since they are optional in the assignment. Used an AI assistant to write the code." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+git push
+
+How to explain it in the interview:
+
+"The filters call the search endpoint after a short pause, so typing a word costs one request and not one per letter. If an older request finishes after a newer one, I ignore it, so the screen never shows stale results."
+"The Book button is disabled when the event is sold out or has started, as the assignment asks. But the server enforces the same rules, so the button is only a convenience."
+"The dialog limits the count to the seats left and shows a live total. The total is only for display, and the server calculates the real price."
+"After a booking I reload the list, so the seat count on the card is the real number from the server."
+
+Say "next" for frontend batch 3: the My Bookings page with Cancel, and the admin screens to add, edit and delete events and add seats.
+
+PS C:\Users\lm855\Downloads\event-ticket-booking\frontend> npm run dev > event-ticket-booking-frontend@0.1.0 dev > vite VITE v8.4.2 ready in 1029 ms ➜ Local: http://localhost:5173/ ➜ Network: use --host to expose ➜ press h + enter to show h
+PASTED
+
+The error means Vite can't find src\api.js. The dev server started fine, and auth.jsx exists, but api.js was never created in this folder. It was probably missed during batch 1, or saved under another name such as api.js.txt or in a different folder.
+
+1. Create api.js from the terminal
+
+Run this from the frontend folder. It writes the complete file, including the booking, event and admin calls that batches 2 and 3 need, so you don't need to edit it by hand:
+
+powershell
+$content = @'
+const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+const TOKEN_KEY = 'token'
+
+/** Where the login token is kept between page loads. */
+export const tokenStore = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+}
+
+/** An error from the API, with the HTTP status and a message fit to show a user. */
+export class ApiError extends Error {
+  constructor(status, message) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+function buildUrl(path, params = {}) {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    // Keep 0 and false, but skip values the user left empty.
+    if (value !== undefined && value !== null && value !== '') {
+      query.set(key, value)
+    }
+  }
+  const text = query.toString()
+  return `${BASE_URL}${path}${text ? `?${text}` : ''}`
+}
+
+function readError(status, data) {
+  const detail = data?.detail
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) return detail.map((item) => item.msg).join('. ')
+  return `Something went wrong (${status})`
+}
+
+/** Call the API. Adds the saved token and turns failures into ApiError. */
+export async function request(path, { method = 'GET', body, params } = {}) {
+  const token = tokenStore.get()
+  const headers = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  let response
+  try {
+    response = await fetch(buildUrl(path, params), {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.')
+  }
+
+  if (response.status === 204) return null
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    // A saved token that is refused means the login has expired.
+    if (response.status === 401 && token) {
+      window.dispatchEvent(new Event('auth:expired'))
+    }
+    throw new ApiError(response.status, readError(response.status, data))
+  }
+  return data
+}
+
+export const api = {
+  login: (email, password) =>
+    request('/api/auth/login', { method: 'POST', body: { email, password } }),
+  register: (name, email, password) =>
+    request('/api/auth/register', { method: 'POST', body: { name, email, password } }),
+  me: () => request('/api/auth/me'),
+
+  searchEvents: (filters) => request('/api/events/search', { params: filters }),
+  createEvent: (event) => request('/api/events', { method: 'POST', body: event }),
+  updateEvent: (id, event) => request(`/api/events/${id}`, { method: 'PUT', body: event }),
+  deleteEvent: (id) => request(`/api/events/${id}`, { method: 'DELETE' }),
+  addSeats: (id, seats) =>
+    request(`/api/events/${id}/add-seats`, { method: 'POST', body: { seats } }),
+
+  bookEvent: (id, tickets) =>
+    request(`/api/events/${id}/book`, { method: 'POST', body: { tickets } }),
+  myBookings: () => request('/api/bookings/me'),
+  cancelBooking: (id) => request(`/api/bookings/${id}/cancel`, { method: 'POST' }),
+}
+'@
+[System.IO.File]::WriteAllText("$PWD\src\api.js", $content)
+
+If a stray src\api.js.txt exists, delete it so it doesn't confuse you later.
+
+2. Check that no other file is missing
+
+This prints only the files that don't exist. Running it now saves you one error at a time:
+
+powershell
+'src\api.js','src\auth.jsx','src\constants.js','src\format.js','src\App.jsx','src\main.jsx','src\index.css','src\components\AuthCard.jsx','src\components\Field.jsx','src\components\ProtectedRoute.jsx','src\components\Navbar.jsx','src\components\Layout.jsx','src\components\EventCard.jsx','src\components\BookDialog.jsx','src\pages\LoginPage.jsx','src\pages\RegisterPage.jsx','src\pages\HomePage.jsx' | Where-Object { -not (Test-Path $_) }
+
+An empty result means everything is there. If it prints names, create those files from my batch 1 and batch 2 messages, and tell me if you want any of them pasted again.
+
+3. Check that it works
+
+The dev server reloads by itself, so refresh http://localhost:5173. You should see the login page with no red errors in the terminal.
+
+Then confirm the earlier tests still pass, since api.js is what they test:
+
+powershell
+npm test
+
+You should see 9 passed.
+
+If the browser still shows an error, paste the new terminal output and I'll fix it. Once the dashboard works, commit batch 2 with the commit command from my last message, then say "next" for frontend batch 3: My Bookings and the admin screens.
+
+The dashboard is working: navbar, hero banner and filters all render with your login (lalit). There is no Admin link yet because your account is a normal user, so we'll fix that first.
+
+1. Commit batch 2
+powershell
+cd C:\Users\lm855\Downloads\event-ticket-booking
+git add .
+git commit -m "feat: add the events dashboard with search, filters and booking" -m "Added the navigation bar and layout, event cards that disable the Book button when an event is sold out or has started, search and filters for name, venue, category, price range and date range that refresh as the user types, and a dialog to choose the number of tickets with a live total. No frontend tests for this part, since they are optional in the assignment. Used an AI assistant to write the code." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+git push
+cd frontend
+2. Make your account an admin
+
+In the backend folder (venv active), using the email you registered with:
+
+powershell
+python -m scripts.make_admin your@email.com
+
+Refresh the browser. The Admin link will appear once batch 3 below is in.
+
+Frontend batch 3: My Bookings and the admin screens
+
+All commands run from the frontend folder. No tests, as agreed.
+
+src\components\Modal.jsx:
+
+jsx
+import { useEffect } from 'react'
+
+/** A pop-up window. Clicking outside it or pressing Escape closes it. */
+export default function Modal({ title, onClose, children }) {
+  useEffect(() => {
+    const onKey = (event) => event.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div
+      className="fixed inset-0 z-20 flex items-center justify-center overflow-y-auto bg-slate-900/60 px-4 py-6"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 className="mb-4 text-xl font-bold text-slate-900">{title}</h2>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+src\components\AdminRoute.jsx:
+
+jsx
+import { Navigate } from 'react-router-dom'
+import { useAuth } from '../auth.jsx'
+
+/** Shows the page only to admins. Everyone else goes back to the events page. */
+export default function AdminRoute({ children }) {
+  const { user } = useAuth()
+
+  if (user?.role !== 'admin') return <Navigate to="/" replace />
+  return children
+}
+
+src\components\EventForm.jsx:
+
+jsx
+import { useState } from 'react'
+import { api } from '../api.js'
+import { CATEGORIES } from '../constants.js'
+import Field from './Field.jsx'
+import Modal from './Modal.jsx'
+
+// A date-time input wants local time like 2027-01-15T18:30, not a UTC string.
+function toLocalInput(iso) {
+  const date = new Date(iso)
+  const shifted = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+  return shifted.toISOString().slice(0, 16)
+}
+
+/** Add a new event, or edit an existing one when `event` is given. */
+export default function EventForm({ event, onClose, onSaved }) {
+  const editing = Boolean(event)
+  const [form, setForm] = useState({
+    code: event?.code ?? '',
+    name: event?.name ?? '',
+    venue: event?.venue ?? '',
+    category: event?.category ?? CATEGORIES[0],
+    starts_at: event ? toLocalInput(event.starts_at) : '',
+    ticket_price: event?.ticket_price ?? '',
+    seats_available: event?.seats_available ?? '',
+  })
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const update = (key) => (changeEvent) =>
+    setForm((current) => ({ ...current, [key]: changeEvent.target.value }))
+
+  async function handleSubmit(submitEvent) {
+    submitEvent.preventDefault()
+    setError('')
+    setBusy(true)
+    const body = {
+      ...form,
+      starts_at: new Date(form.starts_at).toISOString(),
+      ticket_price: Number(form.ticket_price),
+      seats_available: Number(form.seats_available),
+    }
+    try {
+      const saved = editing ? await api.updateEvent(event.id, body) : await api.createEvent(body)
+      onSaved(saved, editing)
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal title={editing ? 'Edit event' : 'Add event'} onClose={onClose}>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+        <Field label="Event code" id="e-code" required value={form.code} onChange={update('code')} />
+        <Field label="Name" id="e-name" required value={form.name} onChange={update('name')} />
+        <Field label="Venue" id="e-venue" required value={form.venue} onChange={update('venue')} />
+        <div>
+          <label htmlFor="e-category" className="mb-1 block text-sm font-medium text-slate-700">
+            Category
+          </label>
+          <select
+            id="e-category"
+            value={form.category}
+            onChange={update('category')}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 capitalize shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+          >
+            {CATEGORIES.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Field
+          label="Date and time"
+          id="e-starts"
+          type="datetime-local"
+          required
+          value={form.starts_at}
+          onChange={update('starts_at')}
+        />
+        <div className="grid grid-cols-2 gap-4">
+          <Field
+            label="Ticket price (₹)"
+            id="e-price"
+            type="number"
+            min={0}
+            step="any"
+            required
+            value={form.ticket_price}
+            onChange={update('ticket_price')}
+          />
+          <Field
+            label="Seats"
+            id="e-seats"
+            type="number"
+            min={0}
+            step={1}
+            required
+            value={form.seats_available}
+            onChange={update('seats_available')}
+          />
+        </div>
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 rounded-lg border border-slate-300 py-2.5 font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={busy}
+            className="flex-1 rounded-lg bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+          >
+            {busy ? 'Saving…' : 'Save'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+src\pages\BookingsPage.jsx:
+
+jsx
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { api } from '../api.js'
+import { formatDateTime, formatPrice, hasStarted } from '../format.js'
+
+const STATUS_STYLES = {
+  confirmed: 'bg-green-100 text-green-700',
+  cancelled: 'bg-slate-200 text-slate-600',
+}
+
+export default function BookingsPage() {
+  const [bookings, setBookings] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+
+  const load = useCallback(() => {
+    api
+      .myBookings()
+      .then(setBookings)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(load, [load])
+
+  async function handleCancel(booking) {
+    if (!window.confirm(`Cancel your booking for ${booking.event_name}?`)) return
+    setError('')
+    try {
+      await api.cancelBooking(booking.id)
+      setMessage('Booking cancelled. Your tickets were returned.')
+      load()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <>
+      <h1 className="mb-6 text-3xl font-bold text-slate-900">My Bookings</h1>
+
+      {message && (
+        <p role="status" className="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
+          {message}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {loading ? (
+        <p className="py-12 text-center text-slate-500">Loading your bookings…</p>
+      ) : bookings.length === 0 ? (
+        <div className="py-12 text-center text-slate-500">
+          <p>You have no bookings yet.</p>
+          <Link to="/" className="mt-3 inline-block font-semibold text-indigo-600 hover:underline">
+            Browse events
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {bookings.map((booking) => {
+            const canCancel =
+              booking.status === 'confirmed' &&
+              booking.event_starts_at &&
+              !hasStarted(booking.event_starts_at)
+            return (
+              <article
+                key={booking.id}
+                className="flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-lg font-semibold text-slate-900">{booking.event_name}</h2>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
+                        STATUS_STYLES[booking.status] ?? 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {booking.status}
+                    </span>
+                  </div>
+                  <p className="text-sm text-slate-600">
+                    🗓️ {booking.event_starts_at ? formatDateTime(booking.event_starts_at) : '—'}
+                  </p>
+                  <p className="text-sm text-slate-600">
+                    🎟️ {booking.tickets} ticket{booking.tickets > 1 ? 's' : ''} · Total{' '}
+                    <span className="font-semibold text-slate-900">{formatPrice(booking.total_price)}</span>
+                  </p>
+                  <p className="text-xs text-slate-400">Booked on {formatDateTime(booking.booked_at)}</p>
+                </div>
+                {canCancel && (
+                  <button
+                    onClick={() => handleCancel(booking)}
+                    className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50"
+                  >
+                    Cancel booking
+                  </button>
+                )}
+              </article>
+            )
+          })}
+        </div>
+      )}
+    </>
+  )
+}
+
+src\pages\AdminPage.jsx:
+
+jsx
+import { useCallback, useEffect, useState } from 'react'
+import { api } from '../api.js'
+import EventForm from '../components/EventForm.jsx'
+import Field from '../components/Field.jsx'
+import Modal from '../components/Modal.jsx'
+import { formatDateTime, formatPrice } from '../format.js'
+
+export default function AdminPage() {
+  const [events, setEvents] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [form, setForm] = useState(null) // null = closed, { event } = open (event is empty when adding)
+  const [seatsFor, setSeatsFor] = useState(null)
+  const [seats, setSeats] = useState('10')
+  const [seatsError, setSeatsError] = useState('')
+
+  const load = useCallback(() => {
+    api
+      .searchEvents({})
+      .then((data) => {
+        setEvents(data)
+        setError('')
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(load, [load])
+
+  function handleSaved(saved, editing) {
+    setForm(null)
+    setMessage(editing ? `Updated ${saved.name}.` : `Added ${saved.name}.`)
+    load()
+  }
+
+  async function handleDelete(event) {
+    if (!window.confirm(`Delete ${event.name}? This cannot be undone.`)) return
+    setError('')
+    try {
+      await api.deleteEvent(event.id)
+      setMessage(`Deleted ${event.name}.`)
+      load()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleAddSeats(submitEvent) {
+    submitEvent.preventDefault()
+    setSeatsError('')
+    try {
+      const updated = await api.addSeats(seatsFor.id, Number(seats))
+      setMessage(`${updated.name} now has ${updated.seats_available} seats.`)
+      setSeatsFor(null)
+      setSeats('10')
+      load()
+    } catch (err) {
+      setSeatsError(err.message)
+    }
+  }
+
+  return (
+    <>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold text-slate-900">Manage events</h1>
+        <button
+          onClick={() => setForm({})}
+          className="rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700"
+        >
+          + Add event
+        </button>
+      </div>
+
+      {message && (
+        <p role="status" className="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
+          {message}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {loading ? (
+        <p className="py-12 text-center text-slate-500">Loading events…</p>
+      ) : events.length === 0 ? (
+        <p className="py-12 text-center text-slate-500">No upcoming events yet. Add the first one.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <tr>
+                <th className="px-4 py-3">Event</th>
+                <th className="px-4 py-3">Code</th>
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3">Price</th>
+                <th className="px-4 py-3">Seats</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {events.map((event) => (
+                <tr key={event.id}>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold text-slate-900">{event.name}</p>
+                    <p className="text-xs capitalize text-slate-500">
+                      {event.category} · {event.venue}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs">{event.code}</td>
+                  <td className="px-4 py-3">{formatDateTime(event.starts_at)}</td>
+                  <td className="px-4 py-3">{formatPrice(event.ticket_price)}</td>
+                  <td className="px-4 py-3">{event.seats_available}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-2">
+                      <button
+                        onClick={() => setSeatsFor(event)}
+                        className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-100"
+                      >
+                        + Seats
+                      </button>
+                      <button
+                        onClick={() => setForm({ event })}
+                        className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-100"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDelete(event)}
+                        className="rounded-lg border border-red-300 px-3 py-1.5 font-medium text-red-600 hover:bg-red-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {form && <EventForm event={form.event} onClose={() => setForm(null)} onSaved={handleSaved} />}
+
+      {seatsFor && (
+        <Modal title={`Add seats to ${seatsFor.name}`} onClose={() => setSeatsFor(null)}>
+          <form onSubmit={handleAddSeats} className="space-y-4">
+            {seatsError && (
+              <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+                {seatsError}
+              </p>
+            )}
+            <p className="text-sm text-slate-500">Currently {seatsFor.seats_available} seats.</p>
+            <Field
+              label="Seats to add"
+              id="add-seats"
+              type="number"
+              min={1}
+              step={1}
+              required
+              value={seats}
+              onChange={(changeEvent) => setSeats(changeEvent.target.value)}
+            />
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setSeatsFor(null)}
+                className="flex-1 rounded-lg border border-slate-300 py-2.5 font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 rounded-lg bg-indigo-600 py-2.5 font-semibold text-white hover:bg-indigo-700"
+              >
+                Add seats
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </>
+  )
+}
+
+Replace src\App.jsx:
+
+jsx
+import { Link, Route, Routes } from 'react-router-dom'
+import AdminRoute from './components/AdminRoute.jsx'
+import Layout from './components/Layout.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
+import AdminPage from './pages/AdminPage.jsx'
+import BookingsPage from './pages/BookingsPage.jsx'
+import HomePage from './pages/HomePage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+import RegisterPage from './pages/RegisterPage.jsx'
+
+function NotFound() {
+  return (
+    <div className="p-12 text-center">
+      <h1 className="text-2xl font-bold">Page not found</h1>
+      <Link to="/" className="mt-4 inline-block font-semibold text-indigo-600 hover:underline">
+        Back to events
+      </Link>
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route
+        element={
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/" element={<HomePage />} />
+        <Route path="/bookings" element={<BookingsPage />} />
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <AdminPage />
+            </AdminRoute>
+          }
+        />
+      </Route>
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  )
+}
+Try it (5 minutes)
+
+Refresh http://localhost:5173, then:
+
+Click Admin and + Add event. Create one with a future date and about 20 seats.
+Go to Events and click Book tickets. The seat count should drop.
+Open My Bookings, click Cancel booking, and check the seats come back on the Events page.
+On Admin, try Delete on an event with a booking. You should see "Event has bookings and cannot be deleted".
+
+Admin only lists upcoming events, as the API's event list does. That is a known limitation, and worth a line in the README.
+
+Commit and push:
+
+powershell
+cd ..
+git add .
+git commit -m "feat: add My Bookings and the admin screens" -m "Added the My Bookings page, where Cancel only shows for confirmed bookings whose event has not started, and an admin-only page to add, edit and delete events and to add seats, with the server's error messages shown to the admin. Non-admins are sent back to the events page. No frontend tests for this part, since they are optional in the assignment. Used an AI assistant to write the code." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+git push
