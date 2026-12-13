@@ -1,71 +1,74 @@
-import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { tokenStore } from '../api.js'
-import { AuthProvider } from '../auth.jsx'
-import LoginPage from './LoginPage.jsx'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth.jsx'
+import AuthCard from '../components/AuthCard.jsx'
+import Field from '../components/Field.jsx'
 
-const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  })
+export default function LoginPage() {
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-const asha = { id: '1', name: 'Asha', email: 'asha@example.com', role: 'user' }
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      await login(email, password)
+      navigate('/')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
 
-function renderLoginPage() {
-  render(
-    <MemoryRouter initialEntries={['/login']}>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/" element={<p>Home page</p>} />
-        </Routes>
-      </AuthProvider>
-    </MemoryRouter>,
+  return (
+    <AuthCard
+      title="Welcome back"
+      subtitle="Log in to book your next event"
+      footer={
+        <>
+          New here?{' '}
+          <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+        <Field
+          label="Email"
+          id="email"
+          type="email"
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <Field
+          label="Password"
+          id="password"
+          type="password"
+          required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <button
+          type="submit"
+          disabled={busy}
+          className="w-full rounded-lg bg-indigo-600 py-2.5 font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+        >
+          {busy ? 'Logging in…' : 'Log in'}
+        </button>
+      </form>
+    </AuthCard>
   )
 }
-
-async function fillInAndSubmit() {
-  const user = userEvent.setup()
-  await user.type(screen.getByLabelText(/email/i), 'asha@example.com')
-  await user.type(screen.getByLabelText(/password/i), 'Secret123')
-  await user.click(screen.getByRole('button', { name: /log in/i }))
-}
-
-describe('LoginPage', () => {
-  beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn())
-  })
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
-  it('logs in, saves the token and opens the home page', async () => {
-    fetch.mockImplementation(async (url) =>
-      url.endsWith('/api/auth/login')
-        ? json({ access_token: 'abc', token_type: 'bearer' })
-        : json(asha),
-    )
-    renderLoginPage()
-
-    await fillInAndSubmit()
-
-    expect(await screen.findByText('Home page')).toBeInTheDocument()
-    expect(tokenStore.get()).toBe('abc')
-  })
-
-  it('shows the error and stays on the page when the login is wrong', async () => {
-    fetch.mockImplementation(async () =>
-      json({ detail: 'Invalid email or password' }, 401),
-    )
-    renderLoginPage()
-
-    await fillInAndSubmit()
-
-    expect(await screen.findByText('Invalid email or password')).toBeInTheDocument()
-    expect(screen.queryByText('Home page')).not.toBeInTheDocument()
-    expect(tokenStore.get()).toBeNull()
-  })
-})
