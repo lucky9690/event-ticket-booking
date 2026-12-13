@@ -11203,3 +11203,834 @@ powershell
 git add .
 git commit -m "feat: refuse to cancel a booking after the event has started" -m "GREEN: cancel_booking looks at the event's start time before changing anything and raises EventAlreadyStartedError (409), so a refused cancel leaves the booking confirmed and the seats unchanged. The atomic update on a confirmed booking is kept, so the seats still come back only once. Used an AI assistant to write the change." -m "Co-authored-by: Claude <noreply@anthropic.com>"
 git push
+
+
+Backend batch 1: booking id edge cases and login rules
+
+Before starting, pytest should show 80 passed from the Step 66 Green.
+
+1. Red: add the tests
+
+Add this to the end of backend\tests\test_bookings_cancel.py, and add from bson import ObjectId at the top:
+
+python
+def test_cancelling_a_missing_booking_returns_404(client, user_headers):
+    response = client.post(f"/api/bookings/{ObjectId()}/cancel", headers=user_headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Booking not found"
+
+
+def test_cancelling_with_a_malformed_booking_id_returns_404(client, user_headers):
+    response = client.post("/api/bookings/abc/cancel", headers=user_headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Booking not found"
+
+Create backend\tests\test_bookings_auth.py:
+
+python
+import pytest
+
+SOME_ID = "64b7f0c2a1b2c3d4e5f60718"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [f"/api/events/{SOME_ID}/book", f"/api/bookings/{SOME_ID}/cancel"],
+)
+def test_booking_routes_require_a_login(client, path):
+    response = client.post(path, json={"tickets": 1})
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Not authenticated"
+
+Run pytest. You should see 1 failed, 83 passed. Three of the four new cases pass right away, because the code already behaves that way, so they are characterization tests. The malformed id test fails with bson.errors.InvalidId. That is the red.
+
+powershell
+git add .
+git commit -m "test: add tests for booking id edge cases and booking login rules" -m "RED: cancelling with a malformed booking id should return 404 'Booking not found'; it fails because ObjectId raises an error nothing catches. The missing booking case and the 401 checks for booking and cancelling already pass and pin those rules down. Used an AI assistant to write the tests." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+2. Green: one line
+
+In backend\app\services\booking_service.py, inside cancel_booking, replace the owned = ... line with:
+
+python
+    owned = {
+        "_id": to_object_id(booking_id, BookingNotFoundError),
+        "user_id": ObjectId(user.id),
+    }
+
+Run pytest. You should see 84 passed.
+
+powershell
+git add .
+git commit -m "fix: return 404 when cancelling with a malformed booking id" -m "GREEN: cancel_booking converts the booking id with the shared to_object_id helper, so an id like 'abc' raises BookingNotFoundError and gets the same clean 404 as a booking that does not exist. Used an AI assistant to write the change." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+git push
+
+Interview line: "A malformed id and a missing id give the same 404, so a client can't learn how my ids are built. I reused the shared helper, so every route with an id follows one rule."
+
+Say "next" for backend batch 2: the add-seats endpoint.
+
+nott show the owned=... in cancel_booking function
+
+def cancel_booking(
+    db: Database, booking_id: str, user: UserResponse
+) -> BookingResponse:
+    """Cancel one of the user's bookings and give its tickets back to the event."""
+    owned = {"_id": ObjectId(booking_id), "user_id": ObjectId(user.id)}
+
+    booking = db.bookings.find_one(owned)
+    if booking is None:
+        raise BookingNotFoundError()
+    if booking["status"] == "cancelled":
+        raise BookingAlreadyCancelledError()
+
+    # Checked before anything is changed, so a refused cancel changes nothing.
+    event = db.events.find_one({"_id": booking["event_id"]})
+    if event is None:
+        raise EventNotFoundError()
+    if event["starts_at"] <= datetime.now(timezone.utc):
+        raise EventAlreadyStartedError()
+
+    # Only a booking that is still confirmed matches, and MongoDB changes its
+    # status in one step, so the seats can only be returned once.
+    cancelled = db.bookings.find_one_and_update(
+        {**owned, "status": "confirmed"},
+        {"$set": {"status": "cancelled"}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if cancelled is None:
+        # Someone cancelled it between our look and our update.
+        raise BookingAlreadyCancelledError()
+
+    db.events.update_one(
+        {"_id": booking["event_id"]},
+        {"$inc": {"seats_available": cancelled["tickets"]}},
+    )
+    return to_booking_response(cancelled)
+Checking how the booking cancellation code reads the ownership filter.
+
+Your function is correct. The line to change is the first one inside it, the owned = ... line. Here is the whole function with the change applied, so you can paste it over the old one:
+
+python
+def cancel_booking(
+    db: Database, booking_id: str, user: UserResponse
+) -> BookingResponse:
+    """Cancel one of the user's bookings and give its tickets back to the event."""
+    owned = {
+        "_id": to_object_id(booking_id, BookingNotFoundError),
+        "user_id": ObjectId(user.id),
+    }
+
+    booking = db.bookings.find_one(owned)
+    if booking is None:
+        raise BookingNotFoundError()
+    if booking["status"] == "cancelled":
+        raise BookingAlreadyCancelledError()
+
+    # Checked before anything is changed, so a refused cancel changes nothing.
+    event = db.events.find_one({"_id": booking["event_id"]})
+    if event is None:
+        raise EventNotFoundError()
+    if event["starts_at"] <= datetime.now(timezone.utc):
+        raise EventAlreadyStartedError()
+
+    # Only a booking that is still confirmed matches, and MongoDB changes its
+    # status in one step, so the seats can only be returned once.
+    cancelled = db.bookings.find_one_and_update(
+        {**owned, "status": "confirmed"},
+        {"$set": {"status": "cancelled"}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if cancelled is None:
+        # Someone cancelled it between our look and our update.
+        raise BookingAlreadyCancelledError()
+
+    db.events.update_one(
+        {"_id": booking["event_id"]},
+        {"$inc": {"seats_available": cancelled["tickets"]}},
+    )
+    return to_booking_response(cancelled)
+
+The only difference from yours is that ObjectId(booking_id) became to_object_id(booking_id, BookingNotFoundError). to_object_id is already imported at the top of the file, from the booking refactor, so you don't need a new import.
+
+Run pytest. You should see 84 passed. If you see a different number, paste the output and I'll check it.
+
+Then commit and push:
+
+powershell
+git add .
+git commit -m "fix: return 404 when cancelling with a malformed booking id" -m "GREEN: cancel_booking converts the booking id with the shared to_object_id helper, so an id like 'abc' raises BookingNotFoundError and gets the same clean 404 as a booking that does not exist. Used an AI assistant to write the change." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+git push
+
+Say "next" for backend batch 2: the add-seats endpoint.
+
+next
+
+Backend batch 2: add-seats
+
+Before starting, pytest should show 84 passed.
+
+1. Red: add the tests
+
+Create backend\tests\test_events_add_seats.py:
+
+python
+from datetime import timedelta
+
+import pytest
+from bson import ObjectId
+
+from tests.helpers import make_event
+
+
+def make_event_with_seats(db, seats: int):
+    return db.events.insert_one(
+        make_event("EVT001", timedelta(days=10), seats_available=seats)
+    ).inserted_id
+
+
+def test_normal_user_cannot_add_seats(client, db, user_headers):
+    event_id = make_event_with_seats(db, 10)
+
+    response = client.post(
+        f"/api/events/{event_id}/add-seats", json={"seats": 5}, headers=user_headers
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Admin access required"
+    assert db.events.find_one({"_id": event_id})["seats_available"] == 10
+
+
+def test_admin_can_add_seats(client, db, admin_headers):
+    event_id = make_event_with_seats(db, 10)
+
+    response = client.post(
+        f"/api/events/{event_id}/add-seats", json={"seats": 50}, headers=admin_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()["id"] == str(event_id)
+    assert response.json()["seats_available"] == 60
+    assert db.events.find_one({"_id": event_id})["seats_available"] == 60
+
+
+@pytest.mark.parametrize("bad_seats", [0, -5, 1.5])
+def test_adding_an_invalid_number_of_seats_is_rejected(
+    client, db, admin_headers, bad_seats
+):
+    event_id = make_event_with_seats(db, 10)
+
+    response = client.post(
+        f"/api/events/{event_id}/add-seats",
+        json={"seats": bad_seats},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 422
+    assert db.events.find_one({"_id": event_id})["seats_available"] == 10
+
+
+def test_adding_seats_to_a_missing_event_returns_404(client, admin_headers):
+    response = client.post(
+        f"/api/events/{ObjectId()}/add-seats", json={"seats": 5}, headers=admin_headers
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+
+
+def test_adding_seats_with_a_malformed_id_returns_404(client, admin_headers):
+    response = client.post(
+        "/api/events/abc/add-seats", json={"seats": 5}, headers=admin_headers
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+
+
+def test_adding_seats_requires_a_login(client):
+    response = client.post(
+        "/api/events/64b7f0c2a1b2c3d4e5f60718/add-seats", json={"seats": 5}
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Not authenticated"
+
+Run pytest. You should see 8 failed, 84 passed. The route doesn't exist, so every case fails with a 404. That is the correct red.
+
+powershell
+git add .
+git commit -m "test: add failing tests for the add-seats endpoint" -m "RED: POST /api/events/{id}/add-seats should be admin only, add the given number of seats to the event and return it, reject 0, negative and fractional seat numbers with 422 and leave the seats unchanged, return 404 for a missing or malformed event id, and require a login. They all fail because the route does not exist yet. Used an AI assistant to write the tests." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+2. Green: the schema, service and route
+
+Schema. Add this to the end of backend\app\schemas.py:
+
+python
+class SeatsAdd(BaseModel):
+    """Data an admin sends to add seats to an event."""
+
+    seats: int = Field(ge=1)
+
+Service. Add this to backend\app\services\event_service.py, right after delete_event:
+
+python
+def add_seats(db: Database, event_id: str, seats: int) -> EventResponse:
+    """Add seats to an event and return the updated event."""
+    # $inc adds inside the database, so two admins adding at once both count.
+    updated = db.events.find_one_and_update(
+        {"_id": to_object_id(event_id, EventNotFoundError)},
+        {"$inc": {"seats_available": seats}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if updated is None:
+        raise EventNotFoundError()
+    return to_event_response(updated)
+
+Route. Replace backend\app\routers\events.py (the whole file, so no import is missed):
+
+python
+from datetime import date
+
+from fastapi import APIRouter, Depends, status
+from pymongo.database import Database
+
+from app.database import get_db
+from app.dependencies import get_current_user, require_admin
+from app.schemas import (
+    BookingCreate,
+    BookingResponse,
+    EventCreate,
+    EventResponse,
+    SeatsAdd,
+    UserResponse,
+)
+from app.services import booking_service, event_service
+
+router = APIRouter(prefix="/api", tags=["events"])
+
+
+@router.post(
+    "/events",
+    response_model=EventResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
+)
+def create_event(event: EventCreate, db: Database = Depends(get_db)):
+    """Create an event. Admin only."""
+    return event_service.create_event(db, event)
+
+
+@router.get(
+    "/events",
+    response_model=list[EventResponse],
+    dependencies=[Depends(get_current_user)],
+)
+def list_events(db: Database = Depends(get_db)):
+    """List events. Any logged-in user may call this."""
+    return event_service.list_events(db)
+
+
+@router.put(
+    "/events/{event_id}",
+    response_model=EventResponse,
+    dependencies=[Depends(require_admin)],
+)
+def update_event(
+    event_id: str, event: EventCreate, db: Database = Depends(get_db)
+):
+    """Update an event. Admin only."""
+    return event_service.update_event(db, event_id, event)
+
+
+@router.delete(
+    "/events/{event_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
+)
+def delete_event(event_id: str, db: Database = Depends(get_db)):
+    """Delete an event. Admin only."""
+    event_service.delete_event(db, event_id)
+
+
+@router.get(
+    "/events/search",
+    response_model=list[EventResponse],
+    dependencies=[Depends(get_current_user)],
+)
+def search_events(
+    name: str | None = None,
+    venue: str | None = None,
+    category: str | None = None,
+    min_price: float | None = None,
+    max_price: float | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    db: Database = Depends(get_db),
+):
+    """Search events. Any logged-in user may call this."""
+    return event_service.search_events(
+        db,
+        name=name,
+        venue=venue,
+        category=category,
+        min_price=min_price,
+        max_price=max_price,
+        date_from=date_from,
+        date_to=date_to,
+    )
+
+
+@router.post(
+    "/events/{event_id}/book",
+    response_model=BookingResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def book_event(
+    event_id: str,
+    booking: BookingCreate,
+    current_user: UserResponse = Depends(get_current_user),
+    db: Database = Depends(get_db),
+):
+    """Book tickets for an event. Any logged-in user may call this."""
+    return booking_service.book_tickets(db, event_id, current_user, booking.tickets)
+
+
+@router.post(
+    "/events/{event_id}/add-seats",
+    response_model=EventResponse,
+    dependencies=[Depends(require_admin)],
+)
+def add_seats(event_id: str, body: SeatsAdd, db: Database = Depends(get_db)):
+    """Add seats to an event. Admin only."""
+    return event_service.add_seats(db, event_id, body.seats)
+
+Run pytest. You should see 92 passed.
+
+powershell
+git add .
+git commit -m "feat: add admin-only endpoint to add seats to an event" -m "GREEN: POST /api/events/{id}/add-seats adds the given number of seats with an atomic increment and returns the updated event. The seat number must be a whole number of at least 1, a missing or malformed event id gives 404, and only admins may call it. Used an AI assistant to write the schema, service and route." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+git push
+
+Interview line: "Adding seats is one atomic $inc in the database, so two admins adding at the same moment both count. The seat number is validated by the schema, so the service only ever sees a sane number. Admin-only and missing-event handling reuse the same guard and error as every other event route."
+
+Say "next" for backend batch 3: refuse to delete an event that has bookings, CORS for the frontend, and the script that makes a user an admin.
+
+next
+
+Backend batch 3: four small features
+
+Before starting, pytest should show 92 passed. The frontend needs three more things from the backend, so this batch has four short cycles (each is a test commit, then a code commit):
+
+A. Refuse to delete an event that has bookings, which was my default.
+B. Return the event name and start time with each booking. "My Bookings" needs them to show something readable and to hide the Cancel button when the event has started.
+C. CORS, so the React app can call the API.
+D. A script to make a user an admin.
+
+Decision for A: any booking, confirmed or cancelled, blocks the delete. That keeps every booking pointing at a real event. Tell me if you want only confirmed bookings to block.
+
+A. Red: an event with bookings can't be deleted
+
+In backend\tests\test_events_delete.py, change the helpers import to:
+
+python
+from tests.helpers import make_booking, make_event
+
+Add this at the end of the file:
+
+python
+def test_deleting_an_event_with_bookings_is_rejected(client, db, admin_headers):
+    event_id = db.events.insert_one(make_event("EVT001", timedelta(days=10))).inserted_id
+    db.bookings.insert_one(make_booking(str(ObjectId()), event_id))
+
+    response = client.delete(f"/api/events/{event_id}", headers=admin_headers)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Event has bookings and cannot be deleted"
+    assert db.events.count_documents({"_id": event_id}) == 1
+
+Run pytest. You should see 1 failed, 92 passed, with assert 204 == 409.
+
+powershell
+git add .
+git commit -m "test: add failing test that an event with bookings cannot be deleted" -m "RED: deleting an event that has a booking should return 409 'Event has bookings and cannot be deleted' and keep the event. It fails because the event is deleted and its booking is left pointing at nothing. Used an AI assistant to write the test." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+A. Green
+
+Add this to the end of backend\app\errors.py:
+
+python
+class EventHasBookingsError(DomainError):
+    """Raised when an admin deletes an event that people have booked."""
+
+    message = "Event has bookings and cannot be deleted"
+
+Replace backend\app\error_handlers.py:
+
+python
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
+
+from app.errors import (
+    AdminRequiredError,
+    BookingAlreadyCancelledError,
+    BookingNotFoundError,
+    DomainError,
+    EmailAlreadyRegisteredError,
+    EventAlreadyStartedError,
+    EventCodeAlreadyExistsError,
+    EventHasBookingsError,
+    EventNotFoundError,
+    InvalidCredentialsError,
+    NotAuthenticatedError,
+    NotEnoughSeatsError,
+)
+
+# Which HTTP status each business error should produce.
+STATUS_BY_ERROR: dict[type[DomainError], int] = {
+    EmailAlreadyRegisteredError: status.HTTP_409_CONFLICT,
+    EventCodeAlreadyExistsError: status.HTTP_409_CONFLICT,
+    NotEnoughSeatsError: status.HTTP_409_CONFLICT,
+    EventAlreadyStartedError: status.HTTP_409_CONFLICT,
+    BookingAlreadyCancelledError: status.HTTP_409_CONFLICT,
+    EventHasBookingsError: status.HTTP_409_CONFLICT,
+    EventNotFoundError: status.HTTP_404_NOT_FOUND,
+    BookingNotFoundError: status.HTTP_404_NOT_FOUND,
+    InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
+    NotAuthenticatedError: status.HTTP_401_UNAUTHORIZED,
+    AdminRequiredError: status.HTTP_403_FORBIDDEN,
+}
+
+
+def register_error_handlers(application: FastAPI) -> None:
+    """Turn business errors raised anywhere in the app into clean JSON responses."""
+
+    @application.exception_handler(DomainError)
+    async def handle_domain_error(request: Request, error: DomainError):
+        code = STATUS_BY_ERROR.get(type(error), status.HTTP_400_BAD_REQUEST)
+        return JSONResponse(status_code=code, content={"detail": error.message})
+
+In backend\app\services\event_service.py, add EventHasBookingsError to the errors import:
+
+python
+from app.errors import (
+    EventCodeAlreadyExistsError,
+    EventHasBookingsError,
+    EventNotFoundError,
+)
+
+Then replace only delete_event:
+
+python
+def delete_event(db: Database, event_id: str) -> None:
+    """Delete the event with this id, unless people have booked it."""
+    object_id = to_object_id(event_id, EventNotFoundError)
+
+    if db.bookings.find_one({"event_id": object_id}):
+        raise EventHasBookingsError()
+
+    result = db.events.delete_one({"_id": object_id})
+    if result.deleted_count == 0:
+        raise EventNotFoundError()
+
+Run pytest. You should see 93 passed.
+
+powershell
+git add .
+git commit -m "feat: refuse to delete an event that has bookings" -m "GREEN: delete_event raises EventHasBookingsError (409) when any booking, confirmed or cancelled, points at the event, so no booking is left without its event. A booking made in the instant between the check and the delete could still slip through; this is a known limitation. Used an AI assistant to write the change." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+
+Interview line: "Deleting an event that people booked would leave bookings pointing at nothing, so the API refuses with a 409. The admin has to deal with the bookings first. I accept one small gap, a booking in the instant between the check and the delete, and I wrote it in the commit message."
+
+B. Red: bookings include the event name and start time
+
+In backend\tests\test_bookings_list.py, add this at the end:
+
+python
+def test_bookings_include_the_event_name_and_start_time(client, db, user_headers):
+    me = client.get("/api/auth/me", headers=user_headers).json()
+    event = make_event("EVT001", timedelta(days=10), name="Jazz Night")
+    event_id = db.events.insert_one(event).inserted_id
+    db.bookings.insert_one(make_booking(me["id"], event_id))
+
+    response = client.get("/api/bookings/me", headers=user_headers)
+
+    booking = response.json()[0]
+    assert booking["event_name"] == "Jazz Night"
+    shown = datetime.fromisoformat(booking["event_starts_at"])
+    assert abs(shown - event["starts_at"]) < timedelta(seconds=1)
+
+Run pytest. You should see 1 failed, 93 passed, with KeyError: 'event_name'.
+
+powershell
+git add .
+git commit -m "test: add failing test that listed bookings include the event name and start time" -m "RED: GET /api/bookings/me should show each booking's event name and start time, so My Bookings can display them and hide Cancel once the event has started. It fails because the booking response only carries the event id. Used an AI assistant to write the test." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+B. Green
+
+In backend\app\schemas.py, replace only BookingResponse:
+
+python
+class BookingResponse(BaseModel):
+    """A booking as we send it back."""
+
+    id: str
+    event_id: str
+    user_id: str
+    tickets: int
+    total_price: float
+    status: str
+    booked_at: datetime
+    event_name: str | None = None
+    event_starts_at: datetime | None = None
+
+In backend\app\services\booking_service.py, replace list_user_bookings and to_booking_response:
+
+python
+def list_user_bookings(db: Database, user: UserResponse) -> list[BookingResponse]:
+    """Return the bookings made by this user, most recent first."""
+    bookings = list(
+        db.bookings.find({"user_id": ObjectId(user.id)}).sort("booked_at", DESCENDING)
+    )
+    # One query for all the events, instead of one query per booking.
+    event_ids = list({booking["event_id"] for booking in bookings})
+    events = {event["_id"]: event for event in db.events.find({"_id": {"$in": event_ids}})}
+    return [
+        to_booking_response(booking, events.get(booking["event_id"]))
+        for booking in bookings
+    ]
+
+
+def to_booking_response(booking: dict, event: dict | None = None) -> BookingResponse:
+    """Turn a stored booking document into the details we send out."""
+    return BookingResponse(
+        id=str(booking["_id"]),
+        event_id=str(booking["event_id"]),
+        user_id=str(booking["user_id"]),
+        tickets=booking["tickets"],
+        total_price=booking["total_price"],
+        status=booking["status"],
+        booked_at=booking["booked_at"],
+        event_name=event["name"] if event else None,
+        event_starts_at=event["starts_at"] if event else None,
+    )
+
+Run pytest. You should see 94 passed.
+
+powershell
+git add .
+git commit -m "feat: show the event name and start time on listed bookings" -m "GREEN: list_user_bookings loads all the needed events in one query and adds each event's name and start time to its booking, so the frontend can show them and hide Cancel for events that have started. Used an AI assistant to write the change." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+
+Interview line: "My Bookings needs the event name and date. I fetch all the events for the user's bookings in a single query and match them in memory, so a user with 50 bookings costs two database queries, not 51."
+
+C. Red: the frontend may call the API (CORS)
+
+Browsers block a page on one address from calling an API on another unless the API says it's allowed. The React dev server runs on localhost:5173 and the API on localhost:8000.
+
+Create backend\tests\test_cors.py:
+
+python
+def test_the_frontend_origin_is_allowed_to_call_the_api(client):
+    origin = "http://localhost:5173"
+
+    response = client.options(
+        "/api/events",
+        headers={"Origin": origin, "Access-Control-Request-Method": "GET"},
+    )
+
+    assert response.headers.get("access-control-allow-origin") == origin
+
+
+def test_an_unknown_origin_is_not_allowed(client):
+    response = client.options(
+        "/api/events",
+        headers={
+            "Origin": "http://evil.example.com",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.headers.get("access-control-allow-origin") is None
+
+Run pytest. You should see 1 failed, 94 passed. The first test fails with assert None == 'http://localhost:5173'. The second passes right away, as a characterization test that pins down the safe default.
+
+powershell
+git add .
+git commit -m "test: add failing test that the frontend origin may call the API" -m "RED: a preflight request from http://localhost:5173 should be answered with that origin allowed, and an unknown origin should not be allowed. The first fails because no CORS rules exist yet; the second already passes and pins the safe default. Used an AI assistant to write the tests." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+C. Green
+
+Replace backend\app\config.py:
+
+python
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Application settings, loaded from environment variables or the .env file."""
+
+    mongodb_url: str
+    database_name: str = "event_booking"
+    test_database_name: str = "event_booking_test"
+
+    jwt_secret_key: str
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60
+
+    # Addresses allowed to call the API from a browser, separated by commas.
+    cors_origins: str = "http://localhost:5173"
+
+    model_config = SettingsConfigDict(env_file=".env")
+
+
+settings = Settings()
+
+Replace backend\app\main.py:
+
+python
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import settings
+from app.database import ensure_indexes, get_db
+from app.error_handlers import register_error_handlers
+from app.routers import auth, bookings, events, health
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    """Run setup once when the server starts."""
+    ensure_indexes(get_db())
+    yield
+
+
+def create_app() -> FastAPI:
+    """Build the FastAPI application and register all routers."""
+    application = FastAPI(title="Event Ticket Booking API", lifespan=lifespan)
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=[origin.strip() for origin in settings.cors_origins.split(",")],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    register_error_handlers(application)
+    application.include_router(health.router)
+    application.include_router(auth.router)
+    application.include_router(events.router)
+    application.include_router(bookings.router)
+    return application
+
+
+app = create_app()
+
+Add this line to backend\.env.example (you don't need it in .env, because there's a default):
+
+CORS_ORIGINS=http://localhost:5173
+
+Run pytest. You should see 95 passed.
+
+powershell
+git add .
+git commit -m "feat: allow the frontend origin to call the API" -m "GREEN: added CORS middleware that only allows the origins listed in the CORS_ORIGINS setting, which defaults to the Vite dev server at http://localhost:5173. Unknown origins stay blocked. Used an AI assistant to write the change." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+
+Interview line: "Browsers block cross-origin API calls unless the server allows the origin. I allow only the origins in a setting, not everything, so a random website can't call my API from a user's browser. For deployment I just set CORS_ORIGINS to the real frontend address."
+
+D. Red: a way to make a user an admin
+
+Nobody can become an admin through the API, by design, so an operator needs a tool. The logic goes in a tested function, and a thin script calls it.
+
+Create backend\tests\test_make_admin.py:
+
+python
+from app.services.user_service import promote_to_admin
+
+
+def test_promote_makes_an_existing_user_an_admin(
+    client, db, registered_user, credentials
+):
+    assert promote_to_admin(db, credentials["email"]) is True
+    assert db.users.find_one({"email": credentials["email"]})["role"] == "admin"
+
+
+def test_promote_an_unknown_email_returns_false(db):
+    assert promote_to_admin(db, "nobody@example.com") is False
+
+Run pytest. This time the whole run stops with a collection error, not a normal failure, because the function being imported doesn't exist:
+
+ImportError: cannot import name 'promote_to_admin' from 'app.services.user_service'
+
+That is the correct red.
+
+powershell
+git add .
+git commit -m "test: add failing tests for promoting a user to admin" -m "RED: promote_to_admin should change an existing user's role to admin and return True, and return False for an email nobody registered. They fail because the function does not exist yet. Used an AI assistant to write the tests." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+D. Green
+
+Add this function to backend\app\services\user_service.py, right after login_user:
+
+python
+def promote_to_admin(db: Database, email: str) -> bool:
+    """Make the user with this email an admin. Returns False if there is no such user."""
+    result = db.users.update_one({"email": email}, {"$set": {"role": "admin"}})
+    return result.matched_count == 1
+
+Create the script:
+
+powershell
+mkdir scripts
+New-Item scripts\__init__.py -ItemType File
+
+Create backend\scripts\make_admin.py:
+
+python
+"""Make a registered user an admin.
+
+Usage (from the backend folder):
+    python -m scripts.make_admin someone@example.com
+"""
+
+import sys
+
+from app.database import get_db
+from app.services.user_service import promote_to_admin
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print("Usage: python -m scripts.make_admin <email>")
+        return 1
+
+    email = sys.argv[1]
+    if promote_to_admin(get_db(), email):
+        print(f"{email} is now an admin.")
+        return 0
+
+    print(f"No user is registered with the email {email}.")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+Run pytest. You should see 97 passed.
+
+powershell
+git add .
+git commit -m "feat: add a script to make a registered user an admin" -m "GREEN: promote_to_admin sets a user's role to admin and reports whether the user existed, and scripts/make_admin.py calls it from the command line against the real database. Admins cannot be created through the API on purpose. Used an AI assistant to write the function and script." -m "Co-authored-by: Claude <noreply@anthropic.com>"
+git push
+
+Interview line: "No API route can create an admin, on purpose, so nobody can promote themselves. Admins are made by someone with access to the server, through a small script. The logic is a tested function and the script is just a thin wrapper around it."
+
+Backend is done
+
+You should have 97 passed. Check the coverage number now, because the README needs it:
+
+powershell
+pytest --cov=app --cov-report=term-missing
+
+(pytest-cov is already installed. Your earlier output showed cov-7.1.0.) Keep that output for the README.
+
+Run the API by hand once, to make sure it works outside the tests:
+
+powershell
+uvicorn app.main:app --reload
+
+Open http://localhost:8000/docs, then stop the server with Ctrl+C. Register a user there, and make yourself an admin with python -m scripts.make_admin your@email.com.
