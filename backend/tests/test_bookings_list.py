@@ -70,3 +70,18 @@ def test_bookings_are_listed_newest_first(client, db, user_headers):
 
     assert response.status_code == 200
     assert [booking["tickets"] for booking in response.json()] == [2, 3, 1]    
+    
+    
+    
+def test_bookings_include_the_event_name_and_start_time(client, db, user_headers):
+    me = client.get("/api/auth/me", headers=user_headers).json()
+    event = make_event("EVT001", timedelta(days=10), name="Jazz Night")
+    event_id = db.events.insert_one(event).inserted_id
+    db.bookings.insert_one(make_booking(me["id"], event_id))
+
+    response = client.get("/api/bookings/me", headers=user_headers)
+
+    booking = response.json()[0]
+    assert booking["event_name"] == "Jazz Night"
+    shown = datetime.fromisoformat(booking["event_starts_at"])
+    assert abs(shown - event["starts_at"]) < timedelta(seconds=1)    
