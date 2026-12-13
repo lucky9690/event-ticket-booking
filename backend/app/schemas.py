@@ -69,3 +69,9 @@ class BookingResponse(BaseModel):
     total_price: float
     status: str
     booked_at: datetime    
+    
+    
+class SeatsAdd(BaseModel):
+    """Data an admin sends to add seats to an event."""
+
+    seats: int = Field(ge=1)    

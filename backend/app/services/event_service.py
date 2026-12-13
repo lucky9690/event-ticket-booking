@@ -48,6 +48,20 @@ def delete_event(db: Database, event_id: str) -> None:
         raise EventNotFoundError()
 
 
+def add_seats(db: Database, event_id: str, seats: int) -> EventResponse:
+    """Add seats to an event and return the updated event."""
+    # $inc adds inside the database, so two admins adding at once both count.
+    updated = db.events.find_one_and_update(
+        {"_id": to_object_id(event_id, EventNotFoundError)},
+        {"$inc": {"seats_available": seats}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if updated is None:
+        raise EventNotFoundError()
+    return to_event_response(updated)
+
+
+
 def list_events(db: Database) -> list[EventResponse]:
     """Return the events that have not started yet, soonest first."""
     return _find_upcoming_events(db, {})

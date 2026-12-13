@@ -10,6 +10,7 @@ from app.schemas import (
     BookingResponse,
     EventCreate,
     EventResponse,
+    SeatsAdd,
     UserResponse,
 )
 from app.services import booking_service, event_service
@@ -101,3 +102,13 @@ def book_event(
 ):
     """Book tickets for an event. Any logged-in user may call this."""
     return booking_service.book_tickets(db, event_id, current_user, booking.tickets)
+
+
+@router.post(
+    "/events/{event_id}/add-seats",
+    response_model=EventResponse,
+    dependencies=[Depends(require_admin)],
+)
+def add_seats(event_id: str, body: SeatsAdd, db: Database = Depends(get_db)):
+    """Add seats to an event. Admin only."""
+    return event_service.add_seats(db, event_id, body.seats)
