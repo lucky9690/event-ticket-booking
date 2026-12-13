@@ -1,6 +1,9 @@
 import { Link, Route, Routes } from 'react-router-dom'
+import AdminRoute from './components/AdminRoute.jsx'
 import Layout from './components/Layout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
+import AdminPage from './pages/AdminPage.jsx'
+import BookingsPage from './pages/BookingsPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
@@ -29,6 +32,15 @@ export default function App() {
         }
       >
         <Route path="/" element={<HomePage />} />
+        <Route path="/bookings" element={<BookingsPage />} />
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <AdminPage />
+            </AdminRoute>
+          }
+        />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
