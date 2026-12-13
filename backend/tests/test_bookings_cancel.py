@@ -1,5 +1,5 @@
 from datetime import timedelta
-
+from bson import ObjectId
 from tests.helpers import make_booking, make_event
 
 
@@ -80,3 +80,18 @@ def test_cancelling_a_booking_for_a_started_event_is_rejected(
     assert response.json()["detail"] == "Event has already started"
     assert db.bookings.find_one({"_id": booking_id})["status"] == "confirmed"
     assert db.events.find_one({"_id": event_id})["seats_available"] == 8    
+    
+    
+    
+def test_cancelling_a_missing_booking_returns_404(client, user_headers):
+    response = client.post(f"/api/bookings/{ObjectId()}/cancel", headers=user_headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Booking not found"
+
+
+def test_cancelling_with_a_malformed_booking_id_returns_404(client, user_headers):
+    response = client.post("/api/bookings/abc/cancel", headers=user_headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Booking not found"    
